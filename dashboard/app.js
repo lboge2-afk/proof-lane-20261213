@@ -265,6 +265,97 @@ function dossier(r, full, compact = false) {
   </section>`;
 }
 
+/* detail file, deepened: every term printed with its coefficient, so the
+   printed page re-derives the row. Demo row uses the model's derivation;
+   any other row reconstructs features from its snapshot figures. */
+const shortLabel = (l) => l.replace('size log10 TVL-7.5', 'size').replace('size curve squared', 'curve²')
+  .replace('chains capped /4', 'chains/4').replace('size spline ', 'spline')
+  .replace('category launch rate', 'cat rate').replace('category rate x size', 'cat×size')
+  .replace('undated flag', 'undated').replace('age capped 6y', 'age≤6y').replace('7d growth /50', '7d/50');
+function featureOf(label, r, catRate) {
+  const lt = Math.log10(r.tvl) - 7.5, a = r.age ?? 1.5;
+  if (label === 'intercept') return 1;
+  if (label.startsWith('size log10')) return lt;
+  if (label === 'size curve squared') return lt * lt;
+  if (label === 'log(1+age)') return Math.log1p(a);
+  if (label === 'sqrt(age)') return Math.sqrt(a);
+  if (label === 'undated flag') return r.age == null ? 1 : 0;
+  if (label === 'age capped 6y') return Math.min(a, 6);
+  if (label === '7d growth /50') return Math.max(-1, Math.min(1, (r.change7d ?? 0) / 50));
+  if (label === 'chains capped /4') return Math.min(r.chains.length, 8) / 4;
+  if (label.startsWith('size spline >')) return Math.max(0, lt - Number(label.slice(12)));
+  if (label === 'category launch rate') return catRate;
+  if (label === 'category rate x size') return catRate * lt;
+  return 0;
+}
+const termLine = (parts) => parts.map(([l, f, w]) =>
+  `${shortLabel(l)} ${f.toFixed(2)}×${w >= 0 ? '+' : ''}${w.toFixed(2)}`).join(' · ');
+function detailDossier(r) {
+  const e = econ(r, 6000, 0.35);
+  const d = R.derivation.slug === r.slug ? R.derivation : null;
+  const catRate = d ? d.catRate : (R.catRates.find(([c]) => c === r.category)?.[1] ?? 0);
+  const readings = d ? d.readings.map((x) => ({ name: x.reading, parts: x.parts, cat: x.catEffect, log: x.logValue }))
+    : R.valueCoef.map((vc) => {
+        const parts = vc.rows.map(([l, w]) => [l, featureOf(l, r, catRate), w]);
+        return { name: vc.reading, parts, cat: r.catEffect,
+          log: parts.reduce((s, [, f, w]) => s + f * w, 0) + r.catEffect };
+      });
+  const oddsParts = d ? d.oddsParts : R.oddsCoef.map(([l, w]) => [l, featureOf(l, r, catRate), w]);
+  const logit = d ? d.logit : oddsParts.reduce((s, [, f, w]) => s + f * w, 0);
+  const peerMed = median(r.nearPeers.map((p) => p.ratio));
+  let stakeFor25 = null;
+  for (let s = 500; s <= 200000; s += 250) if (econ(r, s, 0.35).perHour >= 25) { stakeFor25 = s; break; }
+  const shareFor25 = (25 * r.farm.hours + r.farm.gas + e.carry) / (r.implied * (6000 / (r.tvl + 6000)));
+  return `<section class="card doss"><h2>Protocol file · #${r.rank} of 198</h2>
+    <h3>${esc(r.name)}${r.watchlist ? ' <span class="star">★</span>' : ''}</h3>
+    <p class="lede">${esc(r.category)} on ${esc(r.chains.join(', '))} — ${money(r.tvl)} TVL, ${r.age == null ? 'undated' : r.age.toFixed(1) + ' years tracked'}, ${r.change7d == null ? '7d unreported' : (r.change7d > 0 ? '+' : '') + r.change7d.toFixed(1) + '% in 7d'}, no token recorded.</p>
+    <h2>Three age readings, term by term</h2>
+    ${readings.map((x) => `<p class="term"><b>${esc(x.name)}</b> ${esc(termLine(x.parts))} · category ${x.cat >= 0 ? '+' : ''}${x.cat.toFixed(2)} → <b>${money(Math.pow(10, x.log))}</b></p>`).join('')}
+    <h2 style="margin-top:8px">Launch odds, term by term</h2>
+    <p class="term">${esc(termLine(oddsParts))} → logit <b>${logit.toFixed(2)}</b> = <b>${pct(r.odds)}</b> odds${d ? ` (peer base rate ${pct(d.baseRate)}, category rate ${catRate >= 0 ? '+' : ''}${catRate.toFixed(2)})` : ''}.</p>
+    <div class="ledger" style="margin-top:7px">
+      <div class="kv"><span>Mean launch value</span><b>${money(r.value)}</b></div>
+      <div class="kv"><span>× odds ${pct(r.odds)} = implied</span><b>${money(r.implied)}</b></div>
+      <div class="kv"><span>Band P25–P75</span><b>${money(r.lo)}–${money(r.hi)}</b></div>
+      <div class="kv"><span>Band P10–P90</span><b>${money(r.lo90)}–${money(r.hi90)}</b></div>
+      <div class="kv"><span>Rank band, 120 refits</span><b>#${r.rankLo}–#${r.rankHi}</b></div>
+      <div class="kv"><span>Category effect</span><b>${r.catEffect >= 0 ? '+' : ''}${r.catEffect.toFixed(2)} log10</b></div>
+      <div class="kv"><span>TVL halved / doubled</span><b>${money(r.sens.half)} / ${money(r.sens.double)}</b></div>
+      <div class="kv"><span>Implied per TVL dollar</span><b>×${(r.implied / r.tvl).toFixed(3)}</b></div>
+    </div>
+    <p class="small" style="margin-top:4px">Bands are held-out residual quantiles; measured cover ${pct(R.bandHonesty.measured)} on the P25–P75 band, ${pct(R.bandHonesty.measured90)} on P10–P90.</p>
+    <h2 style="margin-top:9px">Farming it: $6,000 over ten weeks</h2>
+    <div class="ledger">
+      <div class="kv"><span>Expected drop, 35% share</span><b>$${Math.round(e.expected)}</b></div>
+      <div class="kv"><span>Gas, six tx on ${esc(r.farm.chain)}</span><b>−$${Math.round(r.farm.gas)}</b></div>
+      <div class="kv"><span>Carry, 4% hurdle</span><b>−$${Math.round(e.carry)}</b></div>
+      <div class="kv"><span>Net</span><b>$${Math.round(e.net)}</b></div>
+      <div class="kv"><span>Time</span><b>${r.farm.hours.toFixed(1)} hours</b></div>
+      <div class="kv"><span>Net per hour · call</span><b>$${e.perHour.toFixed(1)}/h · ${e.verdict}</b></div>
+    </div>
+    <p class="small" style="margin-top:4px">The $25/h line at this share needs ${stakeFor25 ? 'about $' + stakeFor25.toLocaleString() + ' staked' : 'more than $200k staked'}; at $6,000 it needs a ${(shareFor25 * 100).toFixed(0)}% farmer share. FARM also gates on odds ≥50%, implied ≥$5M, TVL ≥$20M.</p>
+    <h2 style="margin-top:9px">Priced neighbours</h2>
+    <table><thead><tr><th class="l">Peer</th><th>TVL</th><th>Market cap</th><th>Cap/TVL</th></tr></thead>
+    <tbody>${r.nearPeers.map((p) => `<tr><td class="l">${esc(p.name)}</td><td class="num">${money(p.tvl)}</td><td class="num">${money(p.mcap)}</td><td class="num">×${p.ratio.toFixed(2)}</td></tr>`).join('')}</tbody></table>
+    <p class="small" style="margin-top:4px">Nearest priced peers by size${r.nearPeers.length ? '' : ''}; their median cap/TVL is ×${peerMed.toFixed(2)} against this row's implied ×${(r.implied / r.tvl).toFixed(2)} — odds, not size, do the discounting.</p>
+  </section>`;
+}
+function planCard(r) {
+  return `<section class="card"><h2>The ten-week plan <span class="note">#${r.rank} ${esc(r.name)} · ${r.farm.hours.toFixed(1)}h in all</span></h2>
+    <ol class="steps">${r.farm.steps.map((s) => `<li>${esc(s)}</li>`).join('')}</ol></section>`;
+}
+function sensCard(r) {
+  const shares = [10, 20, 35, 50], stakes = [3000, 6000, 12000, 25000];
+  return `<section class="card"><h2>If stake or share moves <span class="note">net $/h</span></h2>
+    <table><thead><tr><th class="l">Share \\ stake</th>${stakes.map((s) => `<th>$${s / 1000}k</th>`).join('')}</tr></thead>
+    <tbody>${shares.map((sh) => `<tr><td class="l">${sh}%${sh === 35 ? ' (plan)' : ''}</td>${stakes.map((s) => {
+      const v = econ(r, s, sh / 100).perHour;
+      return `<td class="num${v < 0 ? ' neg' : ''}">${sh === 35 && s === 6000 ? '<b>' : ''}$${Math.round(v)}/h${sh === 35 && s === 6000 ? '</b>' : ''}</td>`;
+    }).join('')}</tr>`).join('')}</tbody></table>
+    <p class="small" style="margin-top:5px">Same row, same formula; gas and carry charged in every cell. Bold cell is the board's $6,000 / 35% plan.</p>
+    <p class="small" style="margin-top:4px;border-top:1px solid var(--line);padding-top:4px">Share needed for $25/h: ${stakes.map((s) => `$${s / 1000}k ${Math.round((25 * r.farm.hours + r.farm.gas + s * 0.04 * (10 / 52)) / (r.implied * (s / (r.tvl + s))) * 100)}%`).join(' · ')}.</p></section>`;
+}
+
 function coefCard() {
   const short = (l) => l.replace('size log10 TVL-7.5', 'size').replace('size curve squared', 'curve²')
     .replace('chains capped /4', 'chains/4').replace('size spline ', 'spline')
@@ -277,12 +368,13 @@ function coefCard() {
     <p class="small" style="margin-top:4px"><b style="color:var(--ink)">Odds logit:</b> ${esc(oc)}.</p></section>`;
 }
 
-function catRatesCard() {
-  const top = R.catRates.slice(0, 4);
+function catRatesCard(r) {
+  const top = R.catRates.slice(0, 5);
   const max = top[0][1];
   return `<section class="card"><h2>Category launch rates <span class="note">fitted, shrunk</span></h2>
     ${top.map(([c, v]) => `<div class="bar-row" style="grid-template-columns:104px 1fr 44px"><span>${esc(c)}</span>
       <span class="bar"><i style="width:${Math.round(v / max * 100)}%"></i></span><b class="num">+${v.toFixed(2)}</b></div>`).join('')}
+    ${r ? `<p class="small" style="margin-top:5px">Logit shift by category, shrunk toward the peer base. This row's ${esc(r.category)} rate is ${(R.catRates.find(([c]) => c === r.category)?.[1] ?? 0) >= 0 ? '+' : ''}${(R.catRates.find(([c]) => c === r.category)?.[1] ?? 0).toFixed(2)}.</p>` : ''}
 </section>`;
 }
 
@@ -326,9 +418,9 @@ function render() {
   if (detailSlug) {
     const r = R.rows.find((x) => x.slug === detailSlug) || demo;
     page.innerHTML = header('Protocol file') + `<main class="grid detail">
-      <div class="col">${dossier(r, true)}${payByVerdict()}</div>
-      <div class="col">${boardCard(11, 'The ranking this row sits in')}<div class="split">${scatter(r.slug)}${histogram()}</div></div>
-      <div class="col">${calibration()}${wageCalc(r)}${coefCard()}${catRatesCard()}</div></main>` + footer;
+      <div class="col">${detailDossier(r)}</div>
+      <div class="col">${boardCard(8, 'The ranking this row sits in')}<div class="split">${scatter(r.slug)}${sensCard(r)}</div>${planCard(r)}</div>
+      <div class="col">${calibration()}${wageCalc(r)}${catRatesCard(r)}${payByVerdict()}</div></main>` + footer;
   } else if (state.verdict !== 'ALL' || params.get('view') === 'filtered') {
     page.innerHTML = header('Filtered board') + `<main class="grid cover filtered">
       <div class="col">${mosaic()}${chainSpread()}${census(true)}</div>
