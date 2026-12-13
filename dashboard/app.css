@@ -133,3 +133,9 @@ table.mini.cal tr { display: flex; justify-content: space-between; gap: 8px; }
 .split table.board td, .split table.board th { padding-left: 5px; padding-right: 5px; }
 .split td.proto small { display: none; }
 .split .controls input { width: 170px; }
+
+.fb-worked span { font-size: 11px; letter-spacing: .05em; text-transform: uppercase; color: #a9c8bc; }
+.fb-worked p { font-size: 13.5px; margin: 2px 0; white-space: nowrap; }
+
+.fb-cell { white-space: nowrap; }
+.fb-main { white-space: nowrap; }
