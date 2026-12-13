@@ -181,7 +181,10 @@ function underParts() {
     dist: `<div><h3>NET $/H BY VERDICT · P25 / MEDIAN / P75</h3>
       <table class="mini"><tr><th>VERDICT</th><th>ROWS</th><th>P25</th><th>MEDIAN</th><th>P75</th></tr>${spread}</table>
       <p class="note">${fe.verdictCounts.WORK} of ${R.rows.length} clear the wage + odds gate.
-        Gas by chain: ${fe.gasExamples.map(([c, g]) => `${c} $${Math.round(g)}`).join(' · ')} (6 tx).</p></div>`,
+        Gas: ${fe.gasExamples.map(([c, g]) => `${c} $${Math.round(g)}`).join(' · ')} (6 tx).
+        Floor: ${[...R.rows].sort((a, b) => a.farm.perHour - b.farm.perHour).slice(0, 3)
+          .map((r) => `${esc(r.name)} −$${Math.abs(Math.round(r.farm.perHour))}/h`).join(' · ')}
+        — the worst rows end behind once carry is charged.</p></div>`,
     calib: `<div><h3>ODDS CALIBRATION, HELD OUT · STATED → REALISED</h3><div class="decs">${dec}</div>
       <p class="note">Mean |stated − realised| ${(R.bandHonesty.oddsMae * 100).toFixed(1)} pts
         across ${R.peers} peers.</p></div>` };
