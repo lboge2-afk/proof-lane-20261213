@@ -276,6 +276,7 @@ export function buildRadar(snap: Snapshot) {
   const vFit = fitValue(comps, asOf, cap, kept), oFit = fitOdds(peers, asOf, kept);
   const resid = comps.map((p) => Math.log10(Math.min(p.mcap_usd!, cap)) - Math.log10(predictValue(vFit, p, asOf)));
   const lo = quantile(resid, 0.25), hi = quantile(resid, 0.75);
+  const lo90 = quantile(resid, 0.1), hi90 = quantile(resid, 0.9);
 
   const rows = ranked.map((p) => {
     const value = predictValue(vFit, p, asOf), odds = predictOdds(oFit, p, asOf);
@@ -285,10 +286,11 @@ export function buildRadar(snap: Snapshot) {
     const sameCat = comps.filter((c) => c.category === p.category);
     const nearPeers = (sameCat.length >= 2 ? sameCat : comps)
       .sort((a, b) => Math.abs(Math.log10(a.tvl_usd / p.tvl_usd)) - Math.abs(Math.log10(b.tvl_usd / p.tvl_usd)))
-      .slice(0, 4).map((c) => ({ name: c.name, tvl: c.tvl_usd, mcap: c.mcap_usd!, ratio: c.mcap_usd! / c.tvl_usd }));
+      .slice(0, 6).map((c) => ({ name: c.name, tvl: c.tvl_usd, mcap: c.mcap_usd!, ratio: c.mcap_usd! / c.tvl_usd }));
     return { slug: p.slug, name: p.name, category: p.category ?? 'Uncategorised', chains: p.chains,
       tvl: p.tvl_usd, change7d: p.change_7d, age, watchlist: watch.has(p.slug),
       value, odds, implied, lo: Math.round(value * Math.pow(10, lo) * odds), hi: Math.round(value * Math.pow(10, hi) * odds),
+      lo90: Math.round(value * Math.pow(10, lo90) * odds), hi90: Math.round(value * Math.pow(10, hi90) * odds),
       catEffect: [0, 1, 2].reduce((s, r) => s + (vFit.members[r]!.cat.get(p.category ?? 'Uncategorised') ?? 0), 0) / 3, farm, nearPeers };
   }).sort((a, b) => b.implied - a.implied);
   rows.forEach((r, i) => ((r as any).rank = i + 1));
