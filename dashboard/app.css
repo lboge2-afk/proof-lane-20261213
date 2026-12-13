@@ -137,14 +137,11 @@ footer{padding-top:3px}
 .doss .ledger{grid-template-columns:1fr 1fr;font-size:10.5px}
 .doss .kv{gap:4px}
 .doss .ledger{gap:2px 8px}
-.spot{grid-template-columns:28px minmax(0,1fr) auto}
-.kv{min-width:0}
-.kv span{white-space:normal}
-.kv b{white-space:nowrap}
-.ledger{grid-template-columns:1fr 1fr}
-.kv span{white-space:nowrap}
-.detail .doss .kv span{white-space:normal}
-.audit-row{padding:1.5px 0}
-.calc .out div{padding:4px 2px}
-.spot{padding:2.2px 0}
-.metrics div{padding:4px}
+/* filtered view only: compaction from the 19-row polish */
+.filtered .kv{min-width:0}
+.filtered .kv span{white-space:normal}
+.filtered .kv b{white-space:nowrap}
+.filtered .ledger{grid-template-columns:1fr 1fr}
+.filtered .kv span{white-space:nowrap}
+.filtered .audit-row{padding:1.5px 0}
+.filtered .metrics div{padding:4px}
