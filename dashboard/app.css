@@ -239,3 +239,32 @@ tbody tr{transition:background .13s ease}
    spread the visible columns across the full card width instead */
 .detail .board{table-layout:fixed}
 .detail .board .name,.detail .board .sub2{max-width:190px}
+/* printed diagnostics block in the audit card */
+.diag{border-top:1px solid var(--line);margin-top:6px;padding-top:5px}
+.diag p{font-size:10.6px;line-height:1.38;color:var(--mut);padding:1.6px 0}
+.diag b{color:var(--ink)}
+.audit .audit-row{padding:1.6px 0}
+.audit .metrics div{padding:5px 4px}
+.audit .diag p{font-size:10.4px;line-height:1.34;padding:1.3px 0}
+.audit .audit-row{grid-template-columns:1fr 46px 36px;padding:1.35px 0}
+.audit .metrics{margin-bottom:5px}
+.audit .metrics div{padding:4px 3px}
+.audit h2{margin-bottom:5px}
+.filtered .audit .diag p{font-size:10.3px}
+.detail .bar-row{padding:.95px 0}
+.filtered .audit .audit-row{padding:1.1px 0}
+.filtered .audit .metrics div{padding:3px}
+.detail .card{padding-top:7.5px;padding-bottom:7.5px}
+.cover:not(.filtered) .ledger .kv{padding:.9px 0}
+.cover:not(.filtered) .ledger .big{padding-bottom:4px}
+.filtered .audit .diag{margin-top:4px;padding-top:4px}
+.cover:not(.filtered) .card{padding-top:8px;padding-bottom:8px}
+.filtered .audit .metrics{margin-bottom:4px}
+.cover:not(.filtered)>.card,.cover:not(.filtered)>.split>.card{padding-top:7px;padding-bottom:7px}
+.cover:not(.filtered) .diag{margin-top:4px;padding-top:4px}
+.filtered .audit{padding-bottom:6px}
+.cover:not(.filtered){gap:5px}
+
+.cover:not(.filtered) .offrow{padding:3.4px 0}
+
+body{padding-bottom:1px}
