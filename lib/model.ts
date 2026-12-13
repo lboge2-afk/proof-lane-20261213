@@ -410,7 +410,75 @@ export function buildRadar(snap: Snapshot) {
   const refitCheck = { n: drifts.length,
     within2: drifts.filter((d) => d <= 0.02).length,
     within5: drifts.filter((d) => d <= 0.05).length,
-    medianDrift: median(drifts) };
+    medianDrift: median(drifts), p90Drift: quantile(drifts, 0.9), maxDrift: Math.max(...drifts) };
+  // printed diagnostics, all held-out: where the miss lives (fold, size, age,
+  // category), how the bands cover by group, odds scored against a base-rate
+  // straw man, the comp funnel, and how wide the bootstrap rank bands run.
+  const diag = (() => {
+    const vRec: { p: Proto; fold: number; err: number; cover: boolean; cover90: boolean }[] = [];
+    for (let f = 0; f < 5; f++) {
+      const train = comps.filter((p) => foldOf(p.slug) !== f);
+      const fit = fitValue(train, asOf, cap, kept);
+      const tErr = train.map((p) => Math.log10(Math.min(p.mcap_usd!, cap)) - Math.log10(predictValue(fit, p, asOf)));
+      const q = (x: number) => quantile(tErr, x);
+      for (const p of comps.filter((x) => foldOf(x.slug) === f)) {
+        const e = Math.log10(Math.min(p.mcap_usd!, cap)) - Math.log10(predictValue(fit, p, asOf));
+        vRec.push({ p, fold: f, err: Math.abs(e), cover: e >= q(0.25) && e <= q(0.75),
+          cover90: e >= q(0.1) && e <= q(0.9) });
+      }
+    }
+    const grp = (label: string, rs: typeof vRec) => ({ label, n: rs.length,
+      miss: rs.length ? Math.pow(10, median(rs.map((r) => r.err))) : 0,
+      cover: rs.length ? rs.filter((r) => r.cover).length / rs.length : 0 });
+    const dated = comps.filter((p) => p.listed_at).sort((a, b) => a.listed_at!.localeCompare(b.listed_at!));
+    const cut = Math.floor(dated.length * 0.6);
+    const wfFit = fitValue(dated.slice(0, cut), asOf, cap, kept);
+    const wfRec = dated.slice(cut).map((p) => ({ p,
+      err: Math.abs(Math.log10(Math.min(p.mcap_usd!, cap)) - Math.log10(predictValue(wfFit, p, asOf))) }));
+    const half = Math.floor(wfRec.length / 2);
+    const oPred: [number, number][] = [];
+    for (let f = 0; f < 5; f++) {
+      const fit = fitOdds(peers.filter((p) => foldOf(p.slug) !== f), asOf, kept);
+      for (const p of peers.filter((x) => foldOf(x.slug) === f))
+        oPred.push([predictOdds(fit, p, asOf), live(p) ? 1 : 0]);
+    }
+    const baseRate = oPred.reduce((s, [, t]) => s + t, 0) / oPred.length;
+    const ll = (pr: number, t: number) => -(t * Math.log(clamp(pr, 1e-9, 1 - 1e-9)) +
+      (1 - t) * Math.log(clamp(1 - pr, 1e-9, 1 - 1e-9)));
+    const catCount = new Map<string, number>();
+    for (const p of comps) catCount.set(p.category ?? 'Uncategorised', (catCount.get(p.category ?? 'Uncategorised') ?? 0) + 1);
+    const widths = (rows as any[]).map((r) => r.rankHi - r.rankLo);
+    return {
+      folds: [0, 1, 2, 3, 4].map((f) => grp(`fold ${f + 1}`, vRec.filter((r) => r.fold === f))),
+      bySize: [grp('<$50M', vRec.filter((r) => r.p.tvl_usd < 5e7)),
+        grp('$50–250M', vRec.filter((r) => r.p.tvl_usd >= 5e7 && r.p.tvl_usd < 2.5e8)),
+        grp('>$250M', vRec.filter((r) => r.p.tvl_usd >= 2.5e8))],
+      byAge: [grp('<1y tracked', vRec.filter((r) => (ageYears(r.p, asOf) ?? 99) < 1)),
+        grp('1–3y', vRec.filter((r) => { const a = ageYears(r.p, asOf); return a !== null && a >= 1 && a < 3; })),
+        grp('3y+', vRec.filter((r) => (ageYears(r.p, asOf) ?? 0) >= 3)),
+        grp('undated', vRec.filter((r) => !r.p.listed_at))].filter((g) => g.n > 0),
+      byCat: [...catCount].filter(([, n]) => n >= 6).sort((a, b) => b[1] - a[1]).slice(0, 4)
+        .map(([c]) => grp(c, vRec.filter((r) => (r.p.category ?? 'Uncategorised') === c))),
+      wf: { train: cut, test: wfRec.length, from: dated[cut]?.listed_at ?? '',
+        miss: Math.pow(10, median(wfRec.map((r) => r.err))),
+        firstHalf: Math.pow(10, median(wfRec.slice(0, half).map((r) => r.err))),
+        secondHalf: Math.pow(10, median(wfRec.slice(half).map((r) => r.err))) },
+      odds: { baseRate, baseBrier: oPred.reduce((s, [, t]) => s + (baseRate - t) ** 2, 0) / oPred.length,
+        logLoss: oPred.reduce((s, [pr, t]) => s + ll(pr, t), 0) / oPred.length,
+        baseLogLoss: oPred.reduce((s, [, t]) => s + ll(baseRate, t), 0) / oPred.length,
+        maxDecileGap: Math.max(...oVal.deciles.filter((d) => d.n >= 20)
+          .map((d) => Math.abs(d.stated - d.realised))) },
+      funnel: { trading: trading.length,
+        priced: trading.filter((p) => p.mcap_usd && p.mcap_usd > 0).length,
+        noCap: trading.filter((p) => !p.mcap_usd).length,
+        tooLow: trading.filter((p) => p.mcap_usd && p.mcap_usd / p.tvl_usd < 0.05).length,
+        tooHigh: trading.filter((p) => p.mcap_usd && p.mcap_usd / p.tvl_usd > 2).length,
+        clean: comps.length, cap,
+        medRatio: median(comps.map((p) => p.mcap_usd! / p.tvl_usd)) },
+      boot: { reps: BOOT, medianWidth: median(widths), p90Width: quantile(widths, 0.9),
+        top25Width: median(widths.slice(0, 25)) },
+    };
+  })();
   // terms in order: cumulative held-out score as each term joins, in a fixed stated order;
   // a term is marked kept only if the ablation above also kept it.
   const TERM_ORDER: [string, string][] = [['curve', 'size curve / spline'], ['category', 'category effect / launch rate'],
@@ -459,7 +527,7 @@ export function buildRadar(snap: Snapshot) {
     .map((r: any) => ({ rank: r.rank, name: r.name, perHour: r.farm.perHour, verdict: r.farm.verdict }));
   const radar = { asOf, source: snap.source, floor: snap.floor_usd, cap, comps: comps.length, peers: peers.length,
     termsInOrder, accounting, sensitivity, oddsCurve, floorRows,
-    valueCoef, oddsCoef, catRates, derivation, farmEcon, refitCheck,
+    valueCoef, oddsCoef, catRates, derivation, farmEcon, refitCheck, diag,
     counts: { total: snap.protocols.length, ranked: ranked.length, trading: trading.length, aside: aside.length,
       watchlist: snap.watchlist.length, watchCovered: rows.filter((r) => r.watchlist).length,
       offListRanked: rows.filter((r) => !r.watchlist).length,
