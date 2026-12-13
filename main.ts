@@ -1,4 +1,4 @@
-// Proof Lane entry program (Node 22+, standard library only).
+// Token Radar entry program (Node 22+, standard library only).
 // Reads the sealed snapshot, derives the ranked board with lib/model.ts, writes
 // board.json and data.js, copies dashboard/ and screenshots/ to the output
 // folder, and writes the judge dossier with the vendored make.fun library.
@@ -17,13 +17,13 @@ function arg(name: string, fallback: string): string {
 }
 const inputArg = arg('input', '/input');
 const inputFile = inputArg.endsWith('.json') ? inputArg : join(inputArg, 'snapshot.json');
-if (!existsSync(inputFile)) { process.stderr.write(`proof-lane: no snapshot at ${inputFile}\n`); process.exit(2); }
+if (!existsSync(inputFile)) { process.stderr.write(`token-radar: no snapshot at ${inputFile}\n`); process.exit(2); }
 const out = arg('output', process.env.MAKEFUN_OUTPUT_DIR ?? '/output');
 
 const snapshot = parseSnapshot(readFileSync(inputFile, 'utf8'));
 const { board, radar } = buildRadar(snapshot);
 const issue = boardIssue(board, snapshot);
-if (issue !== null) { process.stderr.write(`proof-lane: board refused: ${issue}\n`); process.exit(1); }
+if (issue !== null) { process.stderr.write(`token-radar: board refused: ${issue}\n`); process.exit(1); }
 
 mkdirSync(out, { recursive: true });
 writeFileSync(join(out, 'board.json'), `${JSON.stringify({ rows: board })}\n`);
@@ -40,4 +40,4 @@ function copyTree(from: string, to: string): void {
 copyTree(join(here, 'dashboard'), join(out, 'dashboard'));
 copyTree(join(here, 'screenshots'), join(out, 'screenshots'));
 writeFileSync(join(out, 'dossier.json'), buildDossier(out, { text_max_bytes: 65_536 }));
-process.stdout.write(`proof-lane: ${board.length} rows ranked, dossier written\n`);
+process.stdout.write(`token-radar: ${board.length} rows ranked, dossier written\n`);
