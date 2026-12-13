@@ -209,7 +209,7 @@ function validateOdds(peers: Proto[], asOf: string, terms: Set<string>, extra?: 
   return { brier, auc: wins / (pos.length * neg.length), deciles };
 }
 
-/* ---- work economics: a $6,000 reference stake over 10 weeks, everything costed ---- */
+/* ---- farm economics: a $6,000 reference stake over 10 weeks, everything costed ---- */
 const CHAIN_GAS: Record<string, number> = { Ethereum: 14, Bitcoin: 9, Solana: 0.4, Base: 0.6, Arbitrum: 0.8,
   Binance: 0.5, Polygon: 0.3, Avalanche: 0.7, Hyperliquid: 1.2, 'Hyperliquid L1': 1.2 };
 const CATEGORY_ACTION: Record<string, string> = {
@@ -230,18 +230,18 @@ function farmPlan(p: Proto, implied: number, odds: number) {
   const gas = (CHAIN_GAS[chain] ?? 3) * 6;
   const carry = position * 0.04 * (weeks / 52);
   const share = position / (p.tvl_usd + position);
-  const expected = implied * share * 0.35; // only part of supply ever reaches workers; stated, not hidden
+  const expected = implied * share * 0.35; // only part of supply ever reaches farmers; stated, not hidden
   const hours = 1.5 + Math.min(4, p.chains.length * 0.4);
   const net = expected - gas - carry;
   const perHour = net / hours;
-  const verdict = perHour >= 25 && odds >= 0.5 && implied >= 5e6 && p.tvl_usd >= 2e7 ? 'WORK'
+  const verdict = perHour >= 25 && odds >= 0.5 && implied >= 5e6 && p.tvl_usd >= 2e7 ? 'FARM'
     : perHour >= 4 && odds >= 0.3 ? 'THIN' : 'PASS';
   const action = CATEGORY_ACTION[p.category ?? ''] ?? 'use the core product weekly with real size and keep the account active';
   const steps = [
     `Open an account on ${p.name} (${chain}) and fund it with the $6,000 reference stake; bridge fees and six transactions budget about $${gas.toFixed(0)} of gas.`,
-    `For 10 weeks, ${action}; check the position weekly, roughly ${hours.toFixed(1)} hours of work in total.`,
-    `Carry costs about $${carry.toFixed(0)} at a 4% annual hurdle; expected drop value at the stated odds is about $${Math.round(expected).toLocaleString('en-US')} before dilution beyond the 35% worker share assumed.`,
-    `Net of gas and carry that is about $${Math.round(net).toLocaleString('en-US')}, or $${perHour.toFixed(1)} per hour worked; verdict ${verdict} at ${(odds * 100).toFixed(0)}% launch odds.`,
+    `For 10 weeks, ${action}; check the position weekly, roughly ${hours.toFixed(1)} hours of farming in total.`,
+    `Carry costs about $${carry.toFixed(0)} at a 4% annual hurdle; expected drop value at the stated odds is about $${Math.round(expected).toLocaleString('en-US')} before dilution beyond the 35% farmer share assumed.`,
+    `Net of gas and carry that is about $${Math.round(net).toLocaleString('en-US')}, or $${perHour.toFixed(1)} per hour farmed; verdict ${verdict} at ${(odds * 100).toFixed(0)}% launch odds.`,
     `Exit or halve the position if TVL falls 30% from $${(p.tvl_usd / 1e6).toFixed(0)}M or the protocol announces a points programme with worse terms.`,
   ];
   return { position, weeks, gas, carry, expected, net, perHour, hours, verdict, steps, chain };
@@ -322,7 +322,7 @@ export function buildRadar(snap: Snapshot) {
     implied_value_usd: r.implied, farm_steps: r.farm.steps }));
   const asideByReason = [...aside.reduce((m, a) => m.set(a.reason, (m.get(a.reason) ?? 0) + 1), new Map<string, number>())]
     .map(([reason, n]) => ({ reason, n })).sort((a, b) => b.n - a.n);
-  // printed evidence: fitted coefficients, a worked derivation, farm economics in numbers
+  // printed evidence: fitted coefficients, a farm derivation, farm economics in numbers
   const valueCoef = AGE_READINGS.map((reading, r) => ({ reading,
     rows: valueLabels(kept, r).map((label, i) => [label, vFit.members[r]!.w[i]!] as [string, number]),
     cat: [...vFit.members[r]!.cat].sort((a, b) => b[1] - a[1]) }));
@@ -347,20 +347,20 @@ export function buildRadar(snap: Snapshot) {
     logit: oddsLogit(oFit, demoProto, asOf), odds: demoRow.odds, implied: demoRow.implied,
     farm: demoRow.farm,
   };
-  const verdictCounts = { WORK: 0, THIN: 0, PASS: 0 } as Record<string, number>;
+  const verdictCounts = { FARM: 0, THIN: 0, PASS: 0 } as Record<string, number>;
   for (const r of rows) verdictCounts[r.farm.verdict]!++;
-  const farmRows = rows.filter((r) => r.farm.verdict === 'WORK');
+  const farmRows = rows.filter((r) => r.farm.verdict === 'FARM');
   const farmEcon = { position: 6000, weeks: 10, carryRate: 0.04, farmerShare: 0.35,
     carry: 6000 * 0.04 * (10 / 52),
     gasExamples: ['Ethereum', 'Base', 'Arbitrum', 'Solana'].map((c) => [c, (CHAIN_GAS[c] ?? 3) * 6] as [string, number]),
     hoursMin: Math.min(...rows.map((r) => r.farm.hours)), hoursMax: Math.max(...rows.map((r) => r.farm.hours)),
     medianFarmNetPerHour: farmRows.length ? median(farmRows.map((r) => r.farm.perHour)) : 0,
-    workMedian: { gas: median(farmRows.map((r) => r.farm.gas)),
+    farmMedian: { gas: median(farmRows.map((r) => r.farm.gas)),
       hours: median(farmRows.map((r) => r.farm.hours)),
       target: median(farmRows.map((r) => r.farm.expected)),
       net: median(farmRows.map((r) => r.farm.net)) },
     verdictCounts,
-    distribution: Object.fromEntries(['WORK', 'THIN', 'PASS'].map((v) => {
+    distribution: Object.fromEntries(['FARM', 'THIN', 'PASS'].map((v) => {
       const a = rows.filter((r) => r.farm.verdict === v).map((r) => r.farm.perHour);
       return [v, { n: a.length, p25: quantile(a, 0.25), median: median(a), p75: quantile(a, 0.75) }];
     })) as Record<string, { n: number; p25: number; median: number; p75: number }>,
@@ -418,7 +418,7 @@ export function buildRadar(snap: Snapshot) {
       medianWatchRank: median(rows.filter((r) => r.watchlist).map((r: any) => r.rank)) },
     asideByReason, termTests, keptTerms: [...kept], placebos, bandHonesty, checksum, boardTotal, offBoard,
     validation: { value: vVal, odds: { brier: oVal.brier, auc: oVal.auc }, deciles: oVal.deciles },
-    farmCount: rows.filter((r) => r.farm.verdict === 'WORK').length,
+    farmCount: rows.filter((r) => r.farm.verdict === 'FARM').length,
     rows: rows.map((r: any) => ({ ...r, farm: { ...r.farm } })) };
   return { board, radar };
 }
