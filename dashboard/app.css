@@ -176,3 +176,12 @@ footer{padding-top:3px}
 .cover:not(.filtered)>.col:first-child>.card:nth-child(2) .bar{height:10px}
 .cover:not(.filtered)>.col:first-child>.card:nth-child(2) .small{font-size:11.4px}
 .cover:not(.filtered)>.col:first-child>.card:nth-child(2) .kv{font-size:12px}
+/* cover only: big names kept off the board, in the histogram's slot */
+.offrow{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:8px;align-items:center;padding:3.4px 0;border-bottom:1px solid #e7ede4}
+.offrow b{font-size:12px}
+.offrow .amt{font-weight:800;font-variant-numeric:tabular-nums;font-size:12px}
+.offrow .small{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;display:block}
+.offrow{padding:4.6px 0}
+.offname{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0}
+.offname .small{display:inline}
+.offrow{padding:3.9px 0}
