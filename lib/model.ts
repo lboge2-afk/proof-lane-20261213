@@ -409,7 +409,54 @@ export function buildRadar(snap: Snapshot) {
     within2: drifts.filter((d) => d <= 0.02).length,
     within5: drifts.filter((d) => d <= 0.05).length,
     medianDrift: median(drifts) };
+  // terms in order: cumulative held-out score as each term joins, in a fixed stated order;
+  // a term is marked kept only if the ablation above also kept it.
+  const TERM_ORDER: [string, string][] = [['curve', 'size curve / spline'], ['category', 'category effect / launch rate'],
+    ['age', 'years tracked (age)'], ['growth', '7-day TVL growth'], ['chains', 'chain count']];
+  const termsInOrder: any[] = [];
+  {
+    const cur = new Set<string>();
+    const baseV = validateValue(comps, asOf, cap, cur), baseO = validateOdds(peers, asOf, cur);
+    termsInOrder.push({ term: 'size alone (log10 TVL)', valueMiss: baseV.medianMiss, wfMiss: baseV.wfMiss,
+      brier: baseO.brier, auc: baseO.auc, kept: true, base: true });
+    for (const [term, label] of TERM_ORDER) {
+      cur.add(term);
+      const v = validateValue(comps, asOf, cap, cur), o = validateOdds(peers, asOf, cur);
+      termsInOrder.push({ term: label, key: term, valueMiss: v.medianMiss, wfMiss: v.wfMiss,
+        brier: o.brier, auc: o.auc, kept: kept.has(term) });
+    }
+    for (const pl of placebos) termsInOrder.push({ term: `decoy: ${pl.name}`, valueMiss: pl.valueMiss,
+      wfMiss: null, brier: pl.oddsBrier, auc: pl.oddsAuc, kept: false, decoy: true });
+  }
+  // accounting sub-groups, counted from the snapshot partition itself
+  const pricedComps = comps.length;
+  const accounting = {
+    rankedWatch: rows.filter((r) => r.watchlist).length,
+    rankedOffList: rows.filter((r) => !r.watchlist).length,
+    rankedEarly: rows.filter((r) => (r.age ?? 99) < 1).length,
+    tradingComps: pricedComps,
+    tradingNoCap: trading.filter((p) => !p.mcap_usd).length,
+    tradingOffRatio: trading.length - pricedComps - trading.filter((p) => !p.mcap_usd).length,
+    aside: asideByReason,
+  };
+  // sensitivity for the demo row: net $/h by farmer drop share x position, gas/carry costed
+  const sensShares = [0.1, 0.2, 0.35, 0.5], sensPositions = [3000, 6000, 12000, 25000];
+  const sensitivity = { shares: sensShares, positions: sensPositions,
+    grid: sensShares.map((sh) => sensPositions.map((pos) => {
+      const expected = demoRow.implied * (pos / (demoRow.tvl + pos)) * sh;
+      const net = expected - demoRow.farm.gas - pos * 0.04 * (10 / 52);
+      return net / demoRow.farm.hours;
+    })) };
+  // launch-odds curve for the demo row: same size/category, years tracked swept 0..7
+  const oddsCurve = Array.from({ length: 29 }, (_, i) => {
+    const years = i / 4;
+    const listed = new Date(Date.parse(asOf) - years * 365.25 * 864e5).toISOString().slice(0, 10);
+    return { years, odds: predictOdds(oFit, { ...demoProto, listed_at: listed }, asOf) };
+  });
+  const floorRows = [...rows].sort((a, b) => a.farm.perHour - b.farm.perHour).slice(0, 6)
+    .map((r: any) => ({ rank: r.rank, name: r.name, perHour: r.farm.perHour, verdict: r.farm.verdict }));
   const radar = { asOf, source: snap.source, floor: snap.floor_usd, cap, comps: comps.length, peers: peers.length,
+    termsInOrder, accounting, sensitivity, oddsCurve, floorRows,
     valueCoef, oddsCoef, catRates, derivation, farmEcon, refitCheck,
     counts: { total: snap.protocols.length, ranked: ranked.length, trading: trading.length, aside: aside.length,
       watchlist: snap.watchlist.length, watchCovered: rows.filter((r) => r.watchlist).length,
