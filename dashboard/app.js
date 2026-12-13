@@ -203,9 +203,11 @@ function underBoard() {
         <td>$${Math.round(d.farm.net)} net</td></tr>
       <tr class="full"><td>${d.farm.hours.toFixed(1)}h of work · worker share ${pct(fe.farmerShare)}</td>
         <td>$${Math.round(d.farm.perHour)}/h</td></tr></table>
-      <p class="note">Median WORK row: target $${Math.round(fe.workMedian.target)} · gas
-        $${Math.round(fe.workMedian.gas)} · ${fe.workMedian.hours.toFixed(1)}h ·
-        $${Math.round(fe.medianFarmNetPerHour)}/h net. Full 5-step plan in plate II.</p></div>
+      <p class="note"><b>5-step plan:</b> 1 fund $${(stake/1000).toFixed(0)},000 on ${esc(d.farm.chain)} ·
+        2 use the core product weekly, ${d.farm.hours.toFixed(1)}h total ·
+        3 carry $${Math.round(d.farm.carry)} at 4% hurdle, ${pct(fe.farmerShare)} worker share ·
+        4 net $${Math.round(d.farm.net)} = $${Math.round(d.farm.perHour)}/h ·
+        5 exit if TVL falls 30%. Median WORK $${Math.round(fe.medianFarmNetPerHour)}/h.</p></div>
     <div><h3>NET $/H BY VERDICT · P25 / MEDIAN / P75</h3>
       <table class="mini"><tr><th>VERDICT</th><th>ROWS</th><th>P25</th><th>MEDIAN</th><th>P75</th></tr>${spread}</table>
       <p class="note">${fe.verdictCounts.WORK} of ${R.rows.length} clear the wage + odds gate.
