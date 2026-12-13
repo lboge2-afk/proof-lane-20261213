@@ -114,10 +114,6 @@ body{padding-bottom:2px}
 
 .mosaic{display:grid;grid-template-columns:repeat(6,1fr)}
 .tile{min-width:0}
-.detail .board th:nth-child(8),.detail .board td:nth-child(8),
-.detail .board th:nth-child(9),.detail .board td:nth-child(9),
-.detail .board th:nth-child(10),.detail .board td:nth-child(10),
-.detail .board th:nth-child(11),.detail .board td:nth-child(11){display:none}
 
 .detail .steps li{padding:3.6px 0}
 .detail .doss td{padding:3.6px 4px}
@@ -235,12 +231,11 @@ tbody tr{transition:background .13s ease}
 .calc input[type=range]{cursor:pointer}
 .offrow{transition:background .13s ease}
 .offrow:hover{background:#f4f8f3}
-/* detail: the row someone just clicked, cursor and all */
-.board tr.sel td{background:linear-gradient(90deg,#d9efdd,#eaf6ec 55%,#e2f2e5);border-top:1.5px solid #2e9e63;border-bottom:1.5px solid #2e9e63;overflow:visible}
+/* detail: selected row stays highlighted, no click marker */
+.board tr.sel td{background:linear-gradient(90deg,#d9efdd,#eaf6ec 55%,#e2f2e5);border-top:1.5px solid #2e9e63;border-bottom:1.5px solid #2e9e63}
 .board tr.sel td:first-child{box-shadow:inset 3.5px 0 0 #177245}
 .board tr.sel .name{color:#0f5c33}
-.board tr.sel td:nth-child(2){position:relative}
-.cursor{position:absolute;left:126px;top:13px;z-index:6;pointer-events:none;filter:drop-shadow(0 2px 2px rgba(28,42,32,.45))}
-.cursor svg{display:block}
-.cursor .ripple{position:absolute;left:-7px;top:-7px;width:15px;height:15px;border:2px solid rgba(23,114,69,.75);border-radius:50%;box-shadow:0 0 0 4px rgba(23,114,69,.16)}
-.clicktag{position:absolute;left:20px;top:17px;white-space:nowrap;background:#16241b;color:#eaf6ec;font-size:9.5px;font-weight:700;letter-spacing:.02em;padding:2px 7px;border-radius:999px;box-shadow:0 3px 8px -2px rgba(22,36,27,.6)}
+/* detail board: hidden farm columns left 66px empty at the right edge;
+   spread the visible columns across the full card width instead */
+.detail .board{table-layout:fixed}
+.detail .board .name,.detail .board .sub2{max-width:190px}
