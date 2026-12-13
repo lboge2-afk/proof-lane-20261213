@@ -205,3 +205,42 @@ footer{padding-top:3px}
 .detail{gap:7px}
 .detail .col{gap:7px}
 .detail .split{gap:7px}
+/* ---- alive polish: depth, hover life, verdict colour, click state ---- */
+body{background:linear-gradient(180deg,#eef3ec 0,#e7eee4 340px,#edf1ea 100%)}
+header h1 span{background:linear-gradient(90deg,#177245,#2e9e63);-webkit-background-clip:text;background-clip:text;color:transparent}
+.card{border-color:#ccd8c9;box-shadow:inset 0 2px 0 rgba(23,114,69,.16),0 1px 2px rgba(28,42,32,.06),0 6px 16px -12px rgba(28,42,32,.35);transition:box-shadow .18s ease,transform .18s ease}
+.card:hover{box-shadow:inset 0 2px 0 rgba(23,114,69,.28),0 2px 4px rgba(28,42,32,.07),0 10px 22px -14px rgba(28,42,32,.45)}
+.chip{transition:all .15s ease;box-shadow:0 1px 1px rgba(28,42,32,.06)}
+.chip:hover{border-color:#9db8a2;background:#eef6ee;transform:translateY(-1px)}
+.chip:active{transform:translateY(0) scale(.97)}
+.chip.on{background:linear-gradient(180deg,#24382a,#16241b);border-color:#16241b;box-shadow:0 2px 6px -2px rgba(22,36,27,.55)}
+select,input[type=search]{transition:border-color .15s ease,box-shadow .15s ease}
+select:hover,input[type=search]:hover{border-color:#9db8a2}
+select:focus,input[type=search]:focus{outline:2px solid rgba(23,114,69,.35);border-color:var(--grn)}
+.tile{box-shadow:inset 0 1px 0 rgba(255,255,255,.55),0 1px 2px rgba(28,42,32,.10);transition:transform .15s ease,box-shadow .15s ease,outline-color .15s ease}
+.tile:hover{transform:translateY(-1.5px);box-shadow:inset 0 1px 0 rgba(255,255,255,.6),0 5px 10px -6px rgba(28,42,32,.5);outline:2px solid var(--grn)}
+.bar i,.impact i{background:linear-gradient(90deg,#145c38,#2e9e63)}
+.oddsbar{background:#dde7f0}
+.oddsbar i{background:linear-gradient(90deg,#31597f,#4a86b8)}
+.badge{box-shadow:inset 0 0 0 1px rgba(28,42,32,.08)}
+.b-FARM{background:linear-gradient(180deg,#d8efdd,#c4e6cd);color:#0f5c33}
+.b-THIN{background:linear-gradient(180deg,#fdeeda,#f9dfba);color:#9a4a06}
+.b-PASS{background:linear-gradient(180deg,#f0f2ef,#e2e7e1);color:#5d6a5f}
+tbody tr{transition:background .13s ease}
+.board tbody tr.click:hover{background:#eaf4ea}
+.board tbody tr.click:hover .name{color:#0f5c33}
+.spot{transition:background .13s ease;border-radius:7px}
+.spot:hover{background:#eef6ee}
+.calc .out div,.metrics div{background:linear-gradient(180deg,#f7fbf6,#eaf3ea);box-shadow:inset 0 1px 0 #fff,0 1px 2px rgba(28,42,32,.06)}
+.calc input[type=range]{cursor:pointer}
+.offrow{transition:background .13s ease}
+.offrow:hover{background:#f4f8f3}
+/* detail: the row someone just clicked, cursor and all */
+.board tr.sel td{background:linear-gradient(90deg,#d9efdd,#eaf6ec 55%,#e2f2e5);border-top:1.5px solid #2e9e63;border-bottom:1.5px solid #2e9e63;overflow:visible}
+.board tr.sel td:first-child{box-shadow:inset 3.5px 0 0 #177245}
+.board tr.sel .name{color:#0f5c33}
+.board tr.sel td:nth-child(2){position:relative}
+.cursor{position:absolute;left:126px;top:13px;z-index:6;pointer-events:none;filter:drop-shadow(0 2px 2px rgba(28,42,32,.45))}
+.cursor svg{display:block}
+.cursor .ripple{position:absolute;left:-7px;top:-7px;width:15px;height:15px;border:2px solid rgba(23,114,69,.75);border-radius:50%;box-shadow:0 0 0 4px rgba(23,114,69,.16)}
+.clicktag{position:absolute;left:20px;top:17px;white-space:nowrap;background:#16241b;color:#eaf6ec;font-size:9.5px;font-weight:700;letter-spacing:.02em;padding:2px 7px;border-radius:999px;box-shadow:0 3px 8px -2px rgba(22,36,27,.6)}
