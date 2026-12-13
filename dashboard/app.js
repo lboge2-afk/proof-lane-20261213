@@ -12,7 +12,7 @@ let chainFilter = 'all', posFilter = 'all', watchOnly = false, stake = 6000;
 const params = new URLSearchParams(location.search);
 let view = params.get('view') || 'board';
 let detailSlug = params.get('slug') || null;
-if (view === 'filtered') verdictFilter = 'WORK';
+if (view === 'filtered') verdictFilter = 'FARM';
 const farmOf = (r) => { const k = stake / r.farm.position, expected = r.farm.expected * k,
   carry = r.farm.carry * k, net = expected - r.farm.gas - carry;
   return { expected, gas: r.farm.gas, carry, hours: r.farm.hours, net, perHour: net / r.farm.hours }; };
@@ -21,7 +21,7 @@ function masthead(viewName, acct = true) {
   return `<header class="mast">
     <div><h1>Token Radar</h1>
       <p class="standfirst">Pre-token protocols ranked by implied launch value, priced from
-        printed coefficients — with the farm economics of working each one.</p></div>
+        printed coefficients — with the farm economics of farming each one.</p></div>
     <div class="mast-meta"><span>${viewName}</span>
       <span>Snapshot ${R.asOf} · ${c.total} protocols examined</span>
       <span>Board total ${money(R.boardTotal)} · watchlist ${c.watchCovered}/${c.watchlist} covered</span></div>
@@ -39,9 +39,9 @@ function censusPanel() {
     : acc + `<tr><td>${esc(x.reason.replace(' shelf',''))}</td><td>${x.n}</td><td>${R.asideByReason[i+1] ? esc(R.asideByReason[i+1].reason.replace(' shelf','')) : ''}</td><td>${R.asideByReason[i+1]?.n ?? ''}</td></tr>`, '');
   const off = R.offBoard.slice(0, 3).map((o) => `<li><b>${esc(o.name)}</b> ${money(o.tvl)} — ${esc(o.why)}</li>`).join('');
   return `<aside class="spine">
-    ${big(c.ranked, 'RANKED PRE-TOKEN', 'priced on the board, implied = value × odds')}
-    ${big(c.trading, 'ALREADY TRADING', 'comparables only, kept off the board')}
-    ${big(c.aside, 'SET ASIDE', 'reason printed for each one')}
+    ${big(c.ranked, 'RANKED', 'pre-token, priced: value × odds')}
+    ${big(c.trading, 'TRADING', 'comparables only, off the board')}
+    ${big(c.aside, 'SET ASIDE', 'reason printed for each')}
     <div class="spine-sum">${c.ranked}+${c.trading}+${c.aside}=${c.total} · watchlist ★ ${c.watchCovered}/${c.watchlist}
       (${c.watchTop20}/20 of the top 20, median ★ #${c.medianWatchRank}) · ${c.offListRanked} off-list ranked</div>
     <h3>WHY THE ${c.aside} ARE SET ASIDE</h3>
@@ -49,12 +49,12 @@ function censusPanel() {
     <h3>OFF THE BOARD, NAMED</h3>
     <ul class="off">${off}</ul>
     <div class="spine-metrics">
-      <div><b>×${R.validation.value.wfMiss.toFixed(2)}</b><span>walk-forward miss</span></div>
-      <div><b>×${R.validation.value.medianMiss.toFixed(2)}</b><span>held-out miss</span></div>
-      <div><b>${pct(R.validation.value.rangeCover)}</b><span>range honesty</span></div>
-      <div><b>${R.validation.odds.brier.toFixed(3)}</b><span>odds Brier</span></div>
-      <div><b>${R.validation.odds.auc.toFixed(3)}</b><span>odds AUC</span></div>
-      <div><b>$${Math.round(R.farmEcon.medianFarmNetPerHour)}/h</b><span>median WORK wage</span></div>
+      <div><b>×${R.validation.value.wfMiss.toFixed(2)}</b><span>walk-forward</span></div>
+      <div><b>×${R.validation.value.medianMiss.toFixed(2)}</b><span>held-out</span></div>
+      <div><b>${pct(R.validation.value.rangeCover)}</b><span>honesty</span></div>
+      <div><b>${R.validation.odds.brier.toFixed(3)}</b><span>Brier</span></div>
+      <div><b>${R.validation.odds.auc.toFixed(3)}</b><span>AUC</span></div>
+      <div><b>$${Math.round(R.farmEcon.medianFarmNetPerHour)}/h</b><span>median FARM</span></div>
     </div>
   </aside>`;
 }
@@ -79,7 +79,7 @@ function controls(rowsShown, total) {
     <span class="showing">showing ${rowsShown} of ${total}</span>
   </div>
   <div class="chips"><span class="chip-lab">VERDICT</span>
-    ${chip('verdict', 'all', `ALL ${R.rows.length}`)}${chip('verdict', 'WORK', `WORK ${vc.WORK}`)}
+    ${chip('verdict', 'all', `ALL ${R.rows.length}`)}${chip('verdict', 'FARM', `FARM ${vc.FARM}`)}
     ${chip('verdict', 'THIN', `THIN ${vc.THIN}`)}${chip('verdict', 'PASS', `PASS ${vc.PASS}`)}
     <span class="chip-lab">POSITION</span>
     ${chip('pos', 'all', 'ALL RANKS')}${chip('pos', 'top25', 'TOP 25')}${chip('pos', 'top50', 'TOP 50')}
@@ -116,7 +116,7 @@ function boardTable(rows, limit, sub = false) {
   return `<table class="board"><thead><tr><th>#</th><th>PROTOCOL</th><th>TVL</th><th>AGE</th>
     <th>ODDS</th><th>IMPLIED (P25–P75)</th><th>TARGET</th><th>GAS</th><th>CARRY</th>
     <th>HOURS</th><th>VERDICT</th><th>NET $/H</th></tr></thead><tbody>${body}</tbody></table>
-    <p class="board-note">${R.farmCount} of ${R.rows.length} clear the wage + odds gate (WORK) · plan
+    <p class="board-note">${R.farmCount} of ${R.rows.length} clear the wage + odds gate (FARM) · plan
     $${stake.toLocaleString('en-US')} / 10wk · rank band from ${R.farmEcon.bootReps} refits · click a row for its file.</p>`;
 }
 function coefParts() {
@@ -162,25 +162,25 @@ function underParts() {
   const dec = R.validation.deciles.filter((x) => x.n > 0).map((x) =>
     `<div class="dec"><span>${pct(x.stated)} → ${pct(x.realised)}</span><i style="width:${Math.round(x.realised * 44)}px"></i>
      <span>n=${x.n}</span></div>`).join('');
-  const spread = ['WORK', 'THIN', 'PASS'].map((v) => { const x = fe.distribution[v];
+  const spread = ['FARM', 'THIN', 'PASS'].map((v) => { const x = fe.distribution[v];
     return `<tr><td><span class="badge ${v.toLowerCase()}">${v}</span></td><td>${x.n}</td>
       <td>$${Math.round(x.p25)}</td><td><b>$${Math.round(x.median)}</b></td><td>$${Math.round(x.p75)}</td></tr>`; }).join('');
   return {
-    worked: `<div><h3>WORKED EXAMPLE · #${d.rank} ${esc(d.name).toUpperCase()} · $${(stake/1000).toFixed(0)},000 / 10WK</h3>
+    worked: `<div><h3>FARM EXAMPLE · #${d.rank} ${esc(d.name).toUpperCase()} · $${(stake/1000).toFixed(0)},000 / 10WK</h3>
       <table class="mini">
       ${d.readings.map((x) => `<tr><td>${x.reading} reading</td><td>${money(Math.pow(10, x.logValue))}</td></tr>`).join('')}
       <tr><td>Mean value × odds ${pct(d.odds, 1)} (logit ${d.logit.toFixed(2)})</td><td>${money(d.implied)}</td></tr>
       <tr><td>Target $${Math.round(d.farm.expected)} − gas $${Math.round(d.farm.gas)} − carry $${Math.round(d.farm.carry)}</td>
         <td>$${Math.round(d.farm.net)} net</td></tr>
-      <tr class="full"><td>${d.farm.hours.toFixed(1)}h of work · worker share ${pct(fe.farmerShare)}</td>
+      <tr class="full"><td>${d.farm.hours.toFixed(1)}h of farming · farmer share ${pct(fe.farmerShare)}</td>
         <td>$${Math.round(d.farm.perHour)}/h</td></tr></table>
       <p class="note"><b>5-step plan:</b> fund $${(stake/1000).toFixed(0)},000 on ${esc(d.farm.chain)} · use the core
         product weekly (${d.farm.hours.toFixed(1)}h) · carry $${Math.round(d.farm.carry)} at 4% hurdle,
-        ${pct(fe.farmerShare)} worker share · net $${Math.round(d.farm.net)} = $${Math.round(d.farm.perHour)}/h ·
+        ${pct(fe.farmerShare)} farmer share · net $${Math.round(d.farm.net)} = $${Math.round(d.farm.perHour)}/h ·
         exit if TVL falls 30%.</p></div>`,
     dist: `<div><h3>NET $/H BY VERDICT · P25 / MEDIAN / P75</h3>
       <table class="mini"><tr><th>VERDICT</th><th>ROWS</th><th>P25</th><th>MEDIAN</th><th>P75</th></tr>${spread}</table>
-      <p class="note">${fe.verdictCounts.WORK} of ${R.rows.length} clear the wage + odds gate.
+      <p class="note">${fe.verdictCounts.FARM} of ${R.rows.length} clear the wage + odds gate.
         Gas: ${fe.gasExamples.map(([c, g]) => `${c} $${Math.round(g)}`).join(' · ')} (6 tx).
         Floor: ${[...R.rows].sort((a, b) => a.farm.perHour - b.farm.perHour).slice(0, 3)
           .map((r) => `${esc(r.name)} −$${Math.abs(Math.round(r.farm.perHour))}/h`).join(' · ')}
@@ -250,7 +250,7 @@ function detailView() {
         <h3>CATEGORY LAUNCH RATES, FITTED</h3>
         <p class="odds-list">${R.catRates.slice(0,10).map(([c,v]) =>
           `<span class="odds-term">${esc(c)} <b>${pct(v)}</b></span>`).join(' ')}</p></div>
-      <div class="dcol plan"><h3>WORK PLAN — ${r.farm.verdict} · TARGET $${Math.round(f.expected)} / 10WK</h3>
+      <div class="dcol plan"><h3>FARM PLAN — ${r.farm.verdict} · TARGET $${Math.round(f.expected)} / 10WK</h3>
         <table class="mini"><tr><td>Reference stake / horizon</td><td>$${stake.toLocaleString('en-US')} / 10 weeks</td></tr>
         <tr><td>Plan target (expected drop)</td><td>$${Math.round(f.expected)}</td></tr>
         <tr><td>Gas + carry</td><td>−$${Math.round(f.gas + f.carry)}</td></tr>
@@ -270,18 +270,18 @@ function filteredView() {
   const rows = filteredRows();
   const r = R.rows[1];
   return `${masthead('Filtered board')}<main class="grid-filtered">
-    <section class="board-col"><h2 class="board-h">FILTERED BOARD — WORK ONLY
+    <section class="board-col"><h2 class="board-h">FILTERED BOARD — FARM ONLY
       <span>implied = value × odds · click a row for its file</span></h2>
       ${controls(Math.min(rows.length, 10), rows.length)}${boardTable(rows, 10)}
       <section class="under">
         <div><h3>NET $/H BY VERDICT · P25 / MEDIAN / P75</h3>
-          <table class="mini">${['WORK','THIN','PASS'].map((v)=>{const x=R.farmEcon.distribution[v];
+          <table class="mini">${['FARM','THIN','PASS'].map((v)=>{const x=R.farmEcon.distribution[v];
             return `<tr><td><span class="badge ${v.toLowerCase()}">${v}</span></td><td>${x.n} rows</td>
             <td>$${Math.round(x.p25)}</td><td><b>$${Math.round(x.median)}</b></td><td>$${Math.round(x.p75)}</td></tr>`;}).join('')}</table></div>
         <div><h3>THE WAGE GATE, COUNTED</h3>
-          <p class="note">${R.farmEcon.verdictCounts.WORK} of ${R.rows.length} clear the wage + odds gate.
-            Median WORK row: target $${Math.round(R.farmEcon.workMedian.target)} · gas
-            $${Math.round(R.farmEcon.workMedian.gas)} · ${R.farmEcon.workMedian.hours.toFixed(1)}h ·
+          <p class="note">${R.farmEcon.verdictCounts.FARM} of ${R.rows.length} clear the wage + odds gate.
+            Median FARM row: target $${Math.round(R.farmEcon.farmMedian.target)} · gas
+            $${Math.round(R.farmEcon.farmMedian.gas)} · ${R.farmEcon.farmMedian.hours.toFixed(1)}h ·
             $${Math.round(R.farmEcon.medianFarmNetPerHour)}/h net after carry.
             Gas by chain: ${R.farmEcon.gasExamples.map(([c,g])=>`${c} $${Math.round(g)}`).join(' · ')} (6 tx).</p></div>
         <div><h3>ODDS CALIBRATION, HELD OUT</h3><div class="decs">${R.validation.deciles.filter((x)=>x.n>0).map((x)=>
@@ -289,11 +289,11 @@ function filteredView() {
           <p class="note">Mean |stated − realised| ${(R.bandHonesty.oddsMae*100).toFixed(1)} pts across ${R.peers} peers.</p></div>
       </section>
       <section class="under" style="grid-template-columns:1.2fr 1fr">
-        <div><h3>WORKED EXAMPLE · #${R.derivation.rank} ${esc(R.derivation.name).toUpperCase()}</h3>
+        <div><h3>FARM EXAMPLE · #${R.derivation.rank} ${esc(R.derivation.name).toUpperCase()}</h3>
           <p class="note">Target $${Math.round(R.derivation.farm.expected)} − gas $${Math.round(R.derivation.farm.gas)}
             − carry $${Math.round(R.derivation.farm.carry)} = $${Math.round(R.derivation.farm.net)} net over
             ${R.derivation.farm.hours.toFixed(1)}h = $${Math.round(R.derivation.farm.perHour)}/h at a
-            $6,000 / 10wk plan, ${pct(R.farmEcon.farmerShare)} worker share. Full 5-step plan in the
+            $6,000 / 10wk plan, ${pct(R.farmEcon.farmerShare)} farmer share. Full 5-step plan in the
             protocol file on the right.</p></div>
         <div><h3>MODEL CHECKS, PRINTED</h3>
           <p class="note">Coefficients and keep/cut status are printed on the board view; printed 2dp
@@ -306,16 +306,16 @@ function filteredView() {
     <aside class="file-rail"><span class="file-no">PROTOCOL FILE · #${r.rank} OF ${R.rows.length}</span>
       <h2>${esc(r.name)}</h2>
       <p class="file-big">${money(r.implied)} implied · ${pct(r.odds)} odds ·
-        <span class="badge work">WORK $${Math.round(r.farm.perHour)}/h</span></p>
+        <span class="badge farm">FARM $${Math.round(r.farm.perHour)}/h</span></p>
       <p>${esc(r.category)} on ${esc(r.chains[0] || '')} — ${money(r.tvl)} TVL, no token recorded.
         Value if launched ${money(r.value)}, range ${money(r.lo)}–${money(r.hi)},
         rank band #${r.rankLo}–#${r.rankHi} (${R.farmEcon.bootReps} bootstrap refits).
-        Plan target $${Math.round(r.farm.expected)} · 10wk horizon · WORK tier.</p>
+        Plan target $${Math.round(r.farm.expected)} · 10wk horizon · FARM tier.</p>
       <h3>NEAREST PRICED PEERS</h3>
       <table class="mini"><tr><th>PEER</th><th>TVL</th><th>CAP</th><th>CAP/TVL</th></tr>
       ${r.nearPeers.map((p) => `<tr><td>${esc(p.name)}</td><td>${money(p.tvl)}</td>
         <td>${money(p.mcap)}</td><td>×${p.ratio.toFixed(2)}</td></tr>`).join('')}</table>
-      <h3>WORK PLAN — TARGET $${Math.round(r.farm.expected)} / 10WK</h3>
+      <h3>FARM PLAN — TARGET $${Math.round(r.farm.expected)} / 10WK</h3>
       <ol class="steps">${r.farm.steps.map((s, i) => `<li><b>${i + 1}.</b> ${esc(s)}</li>`).join('')}</ol>
     </aside></main>
     <section class="census-strip"><b>THE CENSUS, RECONCILED</b>
