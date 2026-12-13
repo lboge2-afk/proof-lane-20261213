@@ -9,7 +9,7 @@ A token launch radar for the make.fun bounty
 risograph census poster. The solvent field under the masthead is the data
 itself: one tick per ranked protocol, height its implied launch value, ink
 its verdict. The census spine counts all 758 protocols — 198 ranked
-pre-token, 416 already trading (the measuring stick, never ranked rows),
+pre-token, 416 already trading (the measuring stick, kept off the board),
 144 shelved with the reason printed — with the house watchlist covered 40/40.
 
 The value model is an ensemble of three age readings fitted on 77 clean
