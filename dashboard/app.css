@@ -38,23 +38,6 @@ small { color: #5d6f67; }
 .metric span { font-size: 11px; font-weight: 700; letter-spacing: .05em; text-transform: uppercase; }
 .metric small { display: block; font-size: 10.5px; white-space: nowrap; }
 
-/* Farm band */
-.farmband { display: flex; gap: 24px; align-items: center; background: #0b3d33; color: #eaf4f0;
-  border-radius: 10px; padding: 7px 16px; }
-.farmband small { color: #a9c8bc; display: block; font-size: 11px; }
-.fb-label { display: inline; margin-right: 10px; font-size: 11px; font-weight: 700; letter-spacing: .07em; text-transform: uppercase; color: #8fd8c4; }
-.fb-main b { font-size: 23px; }
-.fb-cell b { font-size: 21px; color: #7fe3c3; }
-.fb-cell span { font-size: 11.5px; margin-left: 8px; }
-.fb-spread { margin-left: auto; text-align: right; }
-.fb-spread > span { font-size: 11px; letter-spacing: .05em; text-transform: uppercase; color: #a9c8bc; }
-.fb-spread p { font-size: 14px; margin: 2px 0; }
-.chip { font-style: normal; font-weight: 800; font-size: 10.5px; letter-spacing: .04em;
-  padding: 2px 8px; border-radius: 99px; white-space: nowrap; }
-.chip.work { background: #0e7c6b; color: #fff; }
-.chip.thin { background: #f3d9a4; color: #6d4c00; }
-.chip.pass { background: #e3e9e6; color: #68776f; }
-.farmband .chip.work { background: #17a589; }
 
 /* Board */
 .panel-head { display: flex; align-items: baseline; gap: 16px; margin-bottom: 7px; }
@@ -139,3 +122,72 @@ table.mini.cal tr { display: flex; justify-content: space-between; gap: 8px; }
 
 .fb-cell { white-space: nowrap; }
 .fb-main { white-space: nowrap; }
+
+/* V2b: light farm proof cards (dark band removed at user request) */
+.farmcards { display: grid; grid-template-columns: 1.05fr .85fr 1.5fr 1.15fr; gap: 8px; }
+.fcard { background: #fff; border: 1px solid #bcd8cd; border-left: 4px solid #0e7c6b;
+  border-radius: 10px; padding: 6px 12px 5px; }
+.fcard.stake { background: #e7f2ed; }
+.fc-label { display: block; font-size: 11px; font-weight: 800; letter-spacing: .06em;
+  text-transform: uppercase; color: #0b5c4e; }
+.fcard b { font-size: 21px; color: #0b3d33; }
+.fcard p { font-size: 13.5px; margin: 1px 0; white-space: nowrap; }
+.fcard p b { font-size: 13.5px; }
+.fcard small { display: block; font-size: 11px; color: #5d6f67; }
+
+/* V2b cover composition: board is the main column, evidence rail beside it,
+   coefficients as a full-width strip underneath — not V1's stacked bands. */
+.cover-grid { display: grid; grid-template-columns: 1fr 452px; gap: 8px; align-items: stretch; }
+.cover-main, .cover-side { min-width: 0; display: flex; flex-direction: column; gap: 8px; }
+.cover-main .board-panel { flex: 1; }
+.cover-side .panel { flex: 1; display: flex; flex-direction: column; justify-content: flex-start; }
+.cover-main table.board { font-size: 12.5px; }
+.cover-main table.board td { padding-top: 3px; padding-bottom: 3px; }
+.cover-main td.proto small { display: block; margin-left: 0; font-size: 10.5px; }
+.coef-strip .coef-cols { grid-template-columns: 1.6fr 1fr 1fr; }
+.coef-strip .panel { padding-bottom: 6px; }
+.cover-main td.proto small { display: none; }
+.cover-main .oddsbar { display: none; }
+.cover-main table.board td, .cover-main table.board th { padding-left: 5px; padding-right: 5px; }
+.cover-main .controls input { width: 175px; }
+.cover-main .controls { gap: 6px; }
+.coef-strip { display: grid; grid-template-columns: 1.55fr 1fr; gap: 8px; align-items: stretch; }
+.coef-strip .panel { display: flex; flex-direction: column; }
+#page { gap: 5px; padding-top: 7px; }
+.wordmark { font-size: 24px; }
+.ticklane { padding-top: 5px; padding-bottom: 4px; }
+.metric { padding-top: 4px; padding-bottom: 3px; }
+.fcard { padding: 5px 11px 4px; }
+.fcard b { font-size: 19px; }
+.fcard small { white-space: nowrap; }
+.cover-main .controls input { width: 150px; }
+.cover-main .controls select { padding: 4px 6px; font-size: 12px; }
+.cover-main .util, .cover-main .chipbtn { padding: 4px 10px; }
+.cover-main .panel-head span { font-size: 11px; }
+.coef-cols { grid-template-columns: 1fr 1fr 1.35fr; margin-top: 6px; }
+table.mini.coef-wide th, table.mini.coef-wide td { text-align: right; padding-right: 10px; }
+table.mini.coef-wide th:first-child, table.mini.coef-wide td:first-child { text-align: left; }
+.cover-side .ev p { font-size: 11.5px; }
+.coef-layout { display: grid; grid-template-columns: 1.7fr .85fr .85fr; gap: 14px; align-items: start; }
+.coef-layout .refit { margin-top: 6px; }
+.decoy-line { line-height: 1.45; }
+.cover-side .panel { padding-top: 7px; padding-bottom: 7px; }
+.mast { align-items: center; }
+.tagline { font-size: 13px; }
+.ticks { height: 11px; }
+.tick-legend { margin-top: 4px; font-size: 11.5px; }
+.metric b { font-size: 17px; }
+.fcard { padding-top: 4px; padding-bottom: 4px; }
+.cover-side table.mini td, .coef-strip table.mini td { padding-top: 1px; padding-bottom: 1px; }
+.cover-side h3, .coef-strip h3 { margin-bottom: 4px; }
+.ledger-line { border-top: 1px dashed #c3d0c9; padding-top: 5px; }
+.evidence-row { grid-template-columns: minmax(0,1fr) minmax(0,1.5fr) minmax(0,1.05fr); }
+.evidence-row .panel { min-width: 0; overflow: hidden; }
+.evidence-row .coef-layout { grid-template-columns: 1fr 1fr; }
+.evidence-row .coef-layout > div { grid-column: 1 / -1; }
+table.mini.coef-wide td, table.mini.coef-wide th { padding-right: 6px; }
+.census-strip .panel { display: grid; grid-template-columns: .9fr 1.5fr 1.3fr; column-gap: 18px; align-items: start; }
+.census-strip h3 { grid-column: 1 / -1; }
+.census-strip .offboard { border-top: none; padding-top: 0; }
+.census-strip .ledger-line { border-top: none; padding-top: 0; }
+.census-line p { font-size: 12px; color: #335046; margin-top: 3px; }
