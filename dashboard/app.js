@@ -10,7 +10,10 @@ const money = (v) => v >= 1e9 ? `$${(v / 1e9).toFixed(2)}B` : v >= 1e6 ? `$${(v 
 const pct = (v, d = 0) => `${(v * 100).toFixed(d)}%`;
 const sgn = (v, d = 2) => `${v >= 0 ? '+' : '−'}${Math.abs(v).toFixed(d)}`;
 let sortKey = 'rank', sortDir = 1, query = '', catFilter = 'all', verdictFilter = 'all';
-let chainFilter = 'all', posFilter = 'all', watchOnly = false, detailSlug = null;
+let chainFilter = 'all', posFilter = 'all', watchOnly = false, detailSlug = null, stake = 6000;
+const farmOf = (r) => { const k = stake / r.farm.position, expected = r.farm.expected * k,
+  carry = r.farm.carry * k, net = expected - r.farm.gas - carry;
+  return { expected, gas: r.farm.gas, carry, hours: r.farm.hours, net, perHour: net / r.farm.hours }; };
 
 function header() {
   const c = R.counts;
@@ -56,8 +59,11 @@ function farmBand() {
     <div class="fb-main"><span class="fb-label">One stake, one horizon — every call costed</span>
       <b>$${f.position.toLocaleString()} / ${f.weeks}wk</b>
       <small>carry −$${f.carry.toFixed(0)} total · worker share ${pct(f.farmerShare)} · gas charged per row</small></div>
-    <div class="fb-cell"><b>$${f.medianFarmNetPerHour.toFixed(0)}/h</b><span>median WORK net, after all costs</span>
-      <small>median row target $${wm.target.toFixed(0)} · gas $${wm.gas} · ${wm.hours.toFixed(1)}h</small></div>
+    <div class="fb-cell"><b>$${f.medianFarmNetPerHour.toFixed(0)}/h</b><span>median WORK net</span>
+      <small>row target $${wm.target.toFixed(0)} · gas $${wm.gas} · ${wm.hours.toFixed(1)}h</small></div>
+    <div class="fb-worked"><span>Worked example · #${R.derivation.rank} ${esc(R.derivation.name)}</span>
+      <p>target $${R.derivation.farm.expected.toFixed(0)} − gas $${R.derivation.farm.gas.toFixed(0)} − carry $${R.derivation.farm.carry.toFixed(0)} = <b>$${R.derivation.farm.net.toFixed(0)} net</b> / ${R.derivation.farm.hours.toFixed(1)}h = <b>$${R.derivation.farm.perHour.toFixed(0)}/h</b></p>
+      <small>5-step plan printed in its protocol file (frame 2)</small></div>
     <div class="fb-spread"><span>net $/h spread · P25 – median – P75</span>
       <p><em class="chip work">WORK</em> ${spread('WORK')} &nbsp; <em class="chip thin">THIN</em> ${spread('THIN')} &nbsp; <em class="chip pass">PASS</em> ${spread('PASS')}</p>
 </div>
@@ -93,10 +99,10 @@ function boardSection(limit, title, compact = false) {
     <td>${money(r.tvl)}</td><td>${r.age == null ? 'undated' : r.age.toFixed(1) + 'y'}</td>
     <td><span class="oddsbar"><i style="width:${Math.round(r.odds * 100)}%"></i></span>${pct(r.odds)}</td>
     <td class="impl"><b>${money(r.implied)}</b><small>${money(r.lo)}–${money(r.hi)}</small></td>
-    <td>$${r.farm.expected.toFixed(0)}</td><td>$${r.farm.gas.toFixed(0)}</td><td>$${r.farm.carry.toFixed(0)}</td>
-    <td>${r.farm.hours.toFixed(1)}h</td>
+    ${(() => { const f = farmOf(r); return `<td>$${f.expected.toFixed(0)}</td><td>$${f.gas.toFixed(0)}</td><td>$${f.carry.toFixed(0)}</td>
+    <td>${f.hours.toFixed(1)}h</td>
     <td><em class="chip ${r.farm.verdict.toLowerCase()}">${r.farm.verdict}</em></td>
-    <td class="net ${r.farm.perHour < 0 ? 'neg' : ''}">$${r.farm.perHour.toFixed(0)}/h</td></tr>`).join('');
+    <td class="net ${f.perHour < 0 ? 'neg' : ''}">$${f.perHour.toFixed(0)}/h</td>`; })()}</tr>`).join('');
   return `<section class="panel board-panel">
     <div class="panel-head"><h2>${title}</h2><span>implied = value if it launches × launch odds · click a row for its file · showing ${Math.min(limit, rows.length)} of ${rows.length}</span></div>
     ${compact ? '' : `<div class="controls">
@@ -104,6 +110,7 @@ function boardSection(limit, title, compact = false) {
       <select id="cat"><option value="all">All categories</option>${cats.map((c) => `<option ${catFilter === c ? 'selected' : ''}>${esc(c)}</option>`).join('')}</select>
       <select id="chain"><option value="all">All chains</option>${chains.map(([c, n]) => `<option value="${esc(c)}" ${chainFilter === c ? 'selected' : ''}>${esc(c)} (${n})</option>`).join('')}</select>
       <select id="sortsel">${[['rank', 'Sort: rank'], ['implied', 'Sort: implied'], ['odds', 'Sort: odds'], ['tvl', 'Sort: TVL'], ['perHour', 'Sort: net $/h'], ['verdict', 'Sort: verdict']].map(([k, l]) => `<option value="${k}" ${sortKey === k ? 'selected' : ''}>${l}</option>`).join('')}</select>
+      <select id="stake">${[3000, 6000, 12000].map((v) => `<option value="${v}" ${stake === v ? 'selected' : ''}>Stake $${v / 1000}k</option>`).join('')}</select>
       <span class="spacer"></span>
       <button id="csv" class="util">CSV ↓</button><button id="json" class="util">JSON ↓</button>
     </div>
@@ -119,7 +126,7 @@ function boardSection(limit, title, compact = false) {
       ${th('implied', 'Implied (P25–P75)')}<th>Target</th><th>Gas</th><th>Carry</th><th>Hours</th>
       ${th('verdict', 'Verdict')}${th('perHour', 'Net $/h')}
     </tr></thead><tbody>${body}</tbody></table>
-    <p class="board-note">Plan: $${R.farmEcon.position.toLocaleString()} / ${R.farmEcon.weeks}wk on every row · target = expected drop before gas + carry · rank range from ${R.farmEcon.bootReps} bootstrap refits.</p>
+    <p class="board-note">${R.farmEcon.verdictCounts.WORK} of ${R.rows.length} clear the wage + odds gate (WORK) · plan $${stake.toLocaleString()} / ${R.farmEcon.weeks}wk on every row — stake rescales target + carry, gas and hours fixed · rank range from ${R.farmEcon.bootReps} bootstrap refits.</p>
   </section>`;
 }
 function censusPanel() {
@@ -257,6 +264,7 @@ function bind() {
   if (q) q.addEventListener('input', () => { query = q.value.toLowerCase(); const at = q.selectionStart; render(); const nq = $('#q'); nq.focus(); nq.setSelectionRange(at, at); });
   const cat = $('#cat'); if (cat) cat.addEventListener('change', () => { catFilter = cat.value; render(); });
   const chain = $('#chain'); if (chain) chain.addEventListener('change', () => { chainFilter = chain.value; render(); });
+  const st = $('#stake'); if (st) st.addEventListener('change', () => { stake = Number(st.value); render(); });
   const ss = $('#sortsel'); if (ss) ss.addEventListener('change', () => { sortKey = ss.value; sortDir = sortKey === 'rank' ? 1 : -1; render(); });
   document.querySelectorAll('[data-v]').forEach((b) => b.addEventListener('click', () => { verdictFilter = b.dataset.v; render(); }));
   document.querySelectorAll('[data-pos]').forEach((b) => b.addEventListener('click', () => { posFilter = b.dataset.pos; render(); }));
