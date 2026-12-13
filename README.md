@@ -11,6 +11,12 @@ pre-token, 416 already trading (comparables only, kept off the board),
 144 set aside with the reason printed — with the house watchlist covered
 40/40.
 
+The cover maps the field before it ranks it: a category mosaic sized by
+ranked count, the chain spread, a size-against-priced-value scatter of all
+198 ranked protocols, a launch-odds histogram, a watchlist spotlight and a
+wage calculator with stake and farmer-share sliders, around an 11-row board
+with working verdict, watchlist, category, chain, search and sort filters.
+
 The value model is an ensemble of three age readings fitted on 77 clean
 comps (market cap / TVL between 0.05 and 2), Huber-robust, capped at the
 comps' 80th percentile. Launch odds are a ridge logistic fit on 614 peers
