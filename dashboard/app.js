@@ -52,24 +52,49 @@ function metrics() {
     ${cell(`${vc.WORK} WORK`, 'pay to work', `${vc.THIN} thin · ${vc.PASS} pass, all costed`)}
   </section>`;
 }
-function farmBand() {
+function farmCards() {
   const f = R.farmEcon, d = f.distribution, wm = f.workMedian;
   const spread = (k) => `$${d[k].p25.toFixed(0)} – <b>$${d[k].median.toFixed(0)}</b> – $${d[k].p75.toFixed(0)}`;
-  return `<section class="farmband">
-    <div class="fb-main"><span class="fb-label">One stake, one horizon — every call costed</span>
+  return `<section class="farmcards" aria-label="work economics, every call costed">
+    <div class="fcard stake"><span class="fc-label">One stake, one horizon</span>
       <b>$${f.position.toLocaleString()} / ${f.weeks}wk</b>
-      <small>carry −$${f.carry.toFixed(0)} total · worker share ${pct(f.farmerShare)} · gas charged per row</small></div>
-    <div class="fb-cell"><b>$${f.medianFarmNetPerHour.toFixed(0)}/h</b><span>median WORK net</span>
-      <small>row target $${wm.target.toFixed(0)} · gas $${wm.gas} · ${wm.hours.toFixed(1)}h</small></div>
-    <div class="fb-worked"><span>Worked example · #${R.derivation.rank} ${esc(R.derivation.name)}</span>
+      <small>carry −$${f.carry.toFixed(0)} · worker share ${pct(f.farmerShare)} · gas per row</small></div>
+    <div class="fcard"><span class="fc-label">Median WORK row pays</span>
+      <b>$${f.medianFarmNetPerHour.toFixed(0)}/h</b>
+      <small>net · target $${wm.target.toFixed(0)} · gas $${wm.gas} · ${wm.hours.toFixed(1)}h</small></div>
+    <div class="fcard"><span class="fc-label">Worked example · #${R.derivation.rank} ${esc(R.derivation.name)}</span>
       <p>target $${R.derivation.farm.expected.toFixed(0)} − gas $${R.derivation.farm.gas.toFixed(0)} − carry $${R.derivation.farm.carry.toFixed(0)} = <b>$${R.derivation.farm.net.toFixed(0)} net</b> / ${R.derivation.farm.hours.toFixed(1)}h = <b>$${R.derivation.farm.perHour.toFixed(0)}/h</b></p>
       <small>5-step plan printed in its protocol file (frame 2)</small></div>
-    <div class="fb-spread"><span>net $/h spread · P25 – median – P75</span>
-      <p><em class="chip work">WORK</em> ${spread('WORK')} &nbsp; <em class="chip thin">THIN</em> ${spread('THIN')} &nbsp; <em class="chip pass">PASS</em> ${spread('PASS')}</p>
-</div>
+    <div class="fcard"><span class="fc-label">Net $/h spread · P25 – median – P75</span>
+      <p><em class="chip work">WORK</em> ${spread('WORK')}</p>
+      <p><em class="chip thin">THIN</em> ${spread('THIN')} &nbsp; <em class="chip pass">PASS</em> ${spread('PASS')}</p></div>
   </section>`;
 }
+function verdictPanel() {
+  const f = R.farmEcon, d = f.distribution, vc = f.verdictCounts;
+  const row = (k) => `<tr><td><em class="chip ${k.toLowerCase()}">${k}</em></td><td>${vc[k]}</td>
+    <td>$${d[k].p25.toFixed(0)}</td><td><b>$${d[k].median.toFixed(0)}</b></td><td>$${d[k].p75.toFixed(0)}</td></tr>`;
+  const medianAt = (s) => { const vals = R.rows.filter((r) => r.farm.verdict === 'WORK')
+    .map((r) => { const k = s / r.farm.position;
+      return (r.farm.expected * k - r.farm.gas - r.farm.carry * k) / r.farm.hours; }).sort((a, b) => a - b);
+    return vals[Math.floor(vals.length / 2)]; };
+  return `<section class="panel ev"><h3>The wage gate, counted</h3>
+    <table class="mini"><tr><th>Verdict</th><th>Rows</th><th>P25</th><th>Median $/h</th><th>P75</th></tr>
+    ${row('WORK')}${row('THIN')}${row('PASS')}</table>
+    <p>${vc.WORK} of ${R.rows.length} clear the wage + odds gate. Median WORK pay by stake:
+    $3k <b>$${medianAt(3000).toFixed(0)}/h</b> · $6k <b>$${medianAt(6000).toFixed(0)}/h</b> · $12k <b>$${medianAt(12000).toFixed(0)}/h</b>
+    (target + carry rescale; gas/hours fixed).</p></section>`;
+}
 
+function censusLine() {
+  const c = R.counts;
+  const off = R.offBoard.slice(0, 3).map((o) => `${esc(o.name)} ${money(o.tvl)} (${esc(o.why)})`).join(' · ');
+  const shelved = R.asideByReason.map((x) => `${esc(x.reason.replace(' shelf', ''))} ${x.n}`).join(' · ');
+  return `<section class="panel census-line"><h3>The census, reconciled</h3>
+    <p><b>${c.ranked} ranked + ${c.trading} trading + ${c.aside} shelved = ${c.total}</b> · watchlist ★ ${c.watchCovered}/${c.watchlist}
+    (${c.watchTop20}/20 in top 20, median #${c.medianWatchRank}) · shelved: ${shelved}.</p>
+    <p><b>Off the board, named:</b> ${off}. <b>Ledger:</b> total ${money(R.boardTotal)} re-summed in browser · fingerprint ${R.checksum}.</p></section>`;
+}
 function filteredRows() {
   let rows = R.rows.filter((r) =>
     (verdictFilter === 'all' || r.farm.verdict === verdictFilter) &&
@@ -106,7 +131,7 @@ function boardSection(limit, title, compact = false) {
   return `<section class="panel board-panel">
     <div class="panel-head"><h2>${title}</h2><span>implied = value if it launches × launch odds · click a row for its file · showing ${Math.min(limit, rows.length)} of ${rows.length}</span></div>
     ${compact ? '' : `<div class="controls">
-      <input id="q" type="search" placeholder="Search name or chain" value="${esc(query)}">
+      <input id="q" type="search" placeholder="Search name/chain" value="${esc(query)}">
       <select id="cat"><option value="all">All categories</option>${cats.map((c) => `<option ${catFilter === c ? 'selected' : ''}>${esc(c)}</option>`).join('')}</select>
       <select id="chain"><option value="all">All chains</option>${chains.map(([c, n]) => `<option value="${esc(c)}" ${chainFilter === c ? 'selected' : ''}>${esc(c)} (${n})</option>`).join('')}</select>
       <select id="sortsel">${[['rank', 'Sort: rank'], ['implied', 'Sort: implied'], ['odds', 'Sort: odds'], ['tvl', 'Sort: TVL'], ['perHour', 'Sort: net $/h'], ['verdict', 'Sort: verdict']].map(([k, l]) => `<option value="${k}" ${sortKey === k ? 'selected' : ''}>${l}</option>`).join('')}</select>
@@ -126,7 +151,7 @@ function boardSection(limit, title, compact = false) {
       ${th('implied', 'Implied (P25–P75)')}<th>Target</th><th>Gas</th><th>Carry</th><th>Hours</th>
       ${th('verdict', 'Verdict')}${th('perHour', 'Net $/h')}
     </tr></thead><tbody>${body}</tbody></table>
-    <p class="board-note">${R.farmEcon.verdictCounts.WORK} of ${R.rows.length} clear the wage + odds gate (WORK) · plan $${stake.toLocaleString()} / ${R.farmEcon.weeks}wk on every row — stake rescales target + carry, gas and hours fixed · rank range from ${R.farmEcon.bootReps} bootstrap refits.</p>
+    <p class="board-note">${R.farmEcon.verdictCounts.WORK} of ${R.rows.length} clear the wage + odds gate (WORK) · plan $${stake.toLocaleString()}/${R.farmEcon.weeks}wk per row · rank range from ${R.farmEcon.bootReps} bootstrap refits.</p>
   </section>`;
 }
 function censusPanel() {
@@ -136,11 +161,12 @@ function censusPanel() {
     return `<tr>${cell(a)}${cell(b)}</tr>`; }).join('');
   const off = R.offBoard.slice(0, 3).map((o) => `${esc(o.name)} ${money(o.tvl)} (${esc(o.why)})`).join(' · ');
   return `<section class="panel ev"><h3>The census, reconciled</h3>
-    <table class="mini"><tr><td><b>Ranked pre-token</b></td><td><b>${c.ranked}</b></td><td>Trading comps</td><td>${c.trading}</td></tr>
-    <tr><td>Shelved, with reasons</td><td>${c.aside}</td><td>Watchlist ★</td><td><b>${c.watchCovered}/${c.watchlist}</b></td></tr></table>
+    <table class="mini"><tr><td><b>Ranked</b></td><td><b>${c.ranked}</b></td><td>Trading</td><td>${c.trading}</td><td>Shelved</td><td>${c.aside}</td><td>Watch ★</td><td><b>${c.watchCovered}/${c.watchlist}</b></td></tr></table>
     <table class="mini aside"><tr><th colspan="4">Why the ${c.aside} are shelved</th></tr>${aside}</table>
     <p>${c.ranked}+${c.trading}+${c.aside}=${c.total} · ★ ${c.watchTop20}/20 top · median ★ #${c.medianWatchRank} · ${c.offListRanked} below the floor.</p>
-    <p class="offboard"><b>Off the board, named:</b> ${off}.</p></section>`;
+    <p class="offboard"><b>Off the board, named:</b> ${off}.</p>
+    <p class="ledger-line"><b>Ledger:</b> total ${money(R.boardTotal)} re-summed in browser · fingerprint ${R.checksum} ·
+    ${c.ranked}+${c.trading}+${c.aside}=${c.total} · band P25–P75 measured ${pct(R.bandHonesty.measured)}.</p></section>`;
 }
 function coefPanel() {
   const short = (l) => l.replace('size log10 TVL-7.5', 'size logTVL').replace('size curve squared', 'curve²')
@@ -149,29 +175,33 @@ function coefPanel() {
   const groupOf = (l) => /curve/.test(l) ? 'curve' : /age/.test(l) ? 'age' : /growth/.test(l) ? 'growth'
     : /chains/.test(l) ? 'chains' : 'base';
   const status = (l) => groupOf(l) === 'base' ? 'base' : 'KEPT';
-  const vrows = R.valueCoef[0].rows.map(([l], i) => `<tr><td>${esc(short(l))}</td>${
-    R.valueCoef.map((m) => `<td>${sgn(m.rows[i][1])}</td>`).join('')}<td class="st">${status(l)}</td></tr>`).join('');
+  const vterms = [...new Set(R.valueCoef.flatMap((m) => m.rows.map(([l]) => l)))];
+  const vhead = vterms.map((l) => `<th>${esc(short(l))}</th>`).join('');
+  const vrows = R.valueCoef.map((m) => { const by = Object.fromEntries(m.rows);
+    return `<tr><td><b>${esc(m.reading)}</b></td>${
+    vterms.map((l) => `<td>${l in by ? sgn(by[l]) : '·'}</td>`).join('')}</tr>`; }).join('');
+  const vstatus = vterms.map((l) => `<td class="st">${status(l)}</td>`).join('');
   const orow = ([l, w]) => `<tr><td>${esc(short(l))}</td><td>${sgn(w)}</td><td class="st">${status(l)}</td></tr>`;
   const orows1 = R.oddsCoef.slice(0, 7).map(orow).join(''), orows2 = R.oddsCoef.slice(7).map(orow).join('');
   const rc = R.refitCheck;
   return `<section class="panel ev"><h3>Coefficients, printed — refit them yourself</h3>
-    <div class="coef-cols">
-      <table class="mini"><tr><th>Value term</th><th>log-age</th><th>sqrt</th><th>full</th><th></th></tr>${vrows}
-      <tr><td>cat range</td><td colspan="3">${sgn(Math.min(...R.valueCoef[0].cat.map((x) => x[1])))} … ${sgn(Math.max(...R.valueCoef[0].cat.map((x) => x[1])))}</td><td class="st">KEPT</td></tr></table>
+    <div class="coef-layout"><div>
+    <table class="mini coef-wide"><tr><th>Value model</th>${vhead}</tr>${vrows}
+    <tr><td>term status</td>${vstatus}</tr></table>
+      <p class="refit"><b>Refit check:</b> printed 2dp coefficients re-applied to ${rc.n} rows → <b>${rc.within2}/${rc.n} within ±2%</b> (median drift ${(rc.medianDrift * 100).toFixed(1)}%). Category effects ${sgn(Math.min(...R.valueCoef[0].cat.map((x) => x[1])))} … ${sgn(Math.max(...R.valueCoef[0].cat.map((x) => x[1])))}, shrunk, KEPT.</p>
+    </div>
       <table class="mini"><tr><th>Odds logit</th><th>w</th><th></th></tr>${orows1}</table>
       <table class="mini"><tr><th>Odds logit</th><th>w</th><th></th></tr>${orows2}</table>
-    </div>
-    <p class="refit"><b>Refit check:</b> printed 2dp coefficients re-applied to ${rc.n} rows → <b>${rc.within2}/${rc.n} within ±2%</b> (median drift ${(rc.medianDrift * 100).toFixed(1)}%).</p></section>`;
+    </div></section>`;
 }
 function auditPanel() {
   const v = R.validation;
   const terms = R.termTests.map((t) => `<tr><td>drop ${esc(t.term)}</td><td>×${t.valueMiss.toFixed(2)}</td><td>×${t.wfMiss.toFixed(2)}</td><td>${t.oddsBrier.toFixed(3)}</td><td>${t.oddsAuc.toFixed(3)}</td><td class="st">kept</td></tr>`).join('');
-  const decoys = R.placebos.map((p) => `<tr><td>${esc(p.name)}</td><td>×${p.valueMiss.toFixed(2)}</td><td>${p.oddsBrier.toFixed(3)}</td><td class="rej">rejected</td></tr>`).join('');
   return `<section class="panel ev"><h3>Every term earns its place</h3>
     <table class="mini"><tr><th>Held-out test</th><th>Miss</th><th>WF</th><th>Brier</th><th>AUC</th><th></th></tr>
     <tr><td><b>Full model</b></td><td><b>×${v.value.medianMiss.toFixed(2)}</b></td><td><b>×${v.value.wfMiss.toFixed(2)}</b></td><td><b>${v.odds.brier.toFixed(3)}</b></td><td><b>${v.odds.auc.toFixed(3)}</b></td><td></td></tr>${terms}</table>
-    <table class="mini"><tr><th>Decoy term tried</th><th>Miss</th><th>Brier</th><th></th></tr>${decoys}</table>
-    <p>Band honesty: P25–P75 stated 50% → measured <b>${pct(R.bandHonesty.measured)}</b>; P10–P90 80% → ${pct(R.bandHonesty.measured90)}. Ledger ${R.checksum} · total ${money(R.boardTotal)} re-summed in browser.</p></section>`;
+    <p class="decoy-line"><b>Decoys tried, all rejected:</b> ${R.placebos.map((x) => `${esc(x.name)} ×${x.valueMiss.toFixed(2)}`).join(' · ')}.
+    Band honesty: P25–P75 stated 50% → measured <b>${pct(R.bandHonesty.measured)}</b>; P10–P90 80% → ${pct(R.bandHonesty.measured90)}.</p></section>`;
 }
 
 function fileRail(r) {
@@ -190,7 +220,9 @@ function calibration() {
     <td><span class="calbar"><i style="width:${Math.round(d.realised * 100)}%"></i></span></td>
     <td>${pct(d.realised)} realised · n=${d.n}</td></tr>`).join('');
   return `<section class="panel ev"><h3>Odds calibration, held out</h3><table class="mini cal">${rows}</table>
-    <p>Mean |stated − realised| ${(R.bandHonesty.oddsMae * 100).toFixed(1)} pts across ${R.peers} peers.</p></section>`;
+    <p>Mean |stated − realised| ${(R.bandHonesty.oddsMae * 100).toFixed(1)} pts across ${R.peers} peers.
+    Value bands held out: P25–P75 stated 50% → measured ${pct(R.bandHonesty.measured)};
+    P10–P90 stated 80% → measured ${pct(R.bandHonesty.measured90)}.</p></section>`;
 }
 function detailView(r) {
   const d = R.derivation, isDeriv = d.slug === r.slug;
@@ -219,6 +251,10 @@ function detailView(r) {
         <tr><td>TVL ×1 (today)</td><td>${money(r.implied)}</td></tr>
         <tr><td>TVL ×2</td><td>${money(r.sens.double)}</td></tr></table>
         <p>Clean comps cap/TVL in [0.05, 2], n=${R.comps}, cap ${money(R.cap)} at P80. No name is hardcoded; the same printed coefficients price every row.</p>
+        <h4>Gate check for this row</h4>
+        <table class="mini kv"><tr><td>Verdict at $${r.farm.position.toLocaleString()}/${r.farm.weeks}wk</td><td>${r.farm.verdict}</td></tr>
+        <tr><td>Net pay after gas + carry</td><td>$${r.farm.perHour.toFixed(0)}/h over ${r.farm.hours.toFixed(1)}h</td></tr>
+        <tr><td>Launch odds vs board median</td><td>${pct(r.odds)} vs ${pct([...R.rows].sort((a, b) => a.odds - b.odds)[99].odds)}</td></tr></table>
       </section>
       <div class="detail-mid">
         <section class="panel ev"><h3>Nearest priced peers</h3>
@@ -246,14 +282,17 @@ function render() {
   const anchor = header() + tickLane() + metrics();
   let body;
   if (detail) {
-    body = detailView(detail) + boardSection(5, 'The board behind this file', true);
+    body = detailView(detail) + boardSection(6, 'The board behind this file', true);
   } else if (verdictFilter !== 'all') {
     const top = filteredRows()[0] ?? R.rows[1];
-    body = `<div class="split"><div>${boardSection(6, `Filtered board — ${verdictFilter} only`)}</div>${fileRail(top)}</div>
-      <div class="evidence-row">${censusPanel()}${coefPanel()}${auditPanel()}</div>`;
+    body = `<div class="split"><div>${boardSection(10, `Filtered board — ${verdictFilter} only`)}</div>${fileRail(top)}</div>
+      <div class="coef-strip">${coefPanel()}${auditPanel()}</div>
+      ${censusLine()}`;
   } else {
-    body = farmBand() + boardSection(6, 'Ranked board — by implied launch value')
-      + `<div class="evidence-row">${censusPanel()}${coefPanel()}${auditPanel()}</div>`;
+    body = farmCards()
+      + `<div class="cover-grid"><div class="cover-main">${boardSection(11, 'Ranked board — by implied launch value')}</div>
+         <aside class="cover-side">${censusPanel()}${verdictPanel()}</aside></div>`
+      + `<div class="coef-strip">${coefPanel()}${auditPanel()}</div>`;
   }
   $('#page').innerHTML = anchor + body
     + `<footer>Proof Lane · implied value is this dashboard's claim, not a promise · source: ${esc(R.source)}</footer>`;
