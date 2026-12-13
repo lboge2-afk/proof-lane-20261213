@@ -81,7 +81,7 @@ function chainSpread() {
     <div class="kv" style="border-top:1px solid var(--line);margin-top:6px;padding-top:6px"><span>Median TVL · odds · implied</span><b>${money(median(R.rows.map((r) => r.tvl)))} · ${pct(median(R.rows.map((r) => r.odds)))} · ${money(median(R.rows.map((r) => r.implied)))}</b></div></section>`;
 }
 
-function census(expanded = false) {
+function census(expanded = false, cover = false) {
   const c = R.counts;
   return `<section class="card"><h2>Every protocol, accounted once</h2>
     <div class="ledger">
@@ -98,7 +98,7 @@ function census(expanded = false) {
       <div class="kv"><span>Odds at 50%+</span><b>${R.rows.filter((r) => r.odds >= 0.5).length} of 198</b></div>
       <div class="kv"><span>Median odds</span><b>${pct(median(R.rows.map((r) => r.odds)))}</b></div>` : ''}
     </div>
-    <p class="small" style="margin-top:5px">Trading tokens measure, never rank. Biggest kept off: ${R.offBoard.slice(0, expanded ? 3 : 2).map((o) => `${esc(o.name)} ${money(o.tvl)}`).join(' · ')}.</p></section>`;
+    <p class="small" style="margin-top:5px">${cover ? 'Every one of the 758 lands in exactly one bucket; the biggest names outside the ranking are listed beside the scatter.' : `Trading tokens measure, never rank. Biggest kept off: ${R.offBoard.slice(0, expanded ? 3 : 2).map((o) => `${esc(o.name)} ${money(o.tvl)}`).join(' · ')}.`}</p></section>`;
 }
 
 function scatter(highlight) {
@@ -141,6 +141,18 @@ function histogram() {
   return `<section class="card"><h2>Launch odds, spread out <span class="note">% bins</span></h2>
     <svg viewBox="0 0 ${W} ${H}" width="100%" role="img">${bars}</svg>
     <p class="small">Median ranked protocol sits at ${pct(med)} odds; ${R.rows.filter((r) => r.odds >= 0.5).length} of 198 are priced likelier to launch than not. Odds are a fitted claim, checked held-out below.</p></section>`;
+}
+
+function offBoardCard() {
+  const why = (o) => o.why.startsWith('trades')
+    ? `${o.why.match(/\(([^)]+)\)/)[1]} trades · comp`
+    : o.why;
+  const rows = [...R.offBoard].sort((a, b) => b.tvl - a.tvl);
+  return `<section class="card"><h2>Big names, kept off the board</h2>
+    <p class="small">Wrong shape for this board: a token already trades, or the category is shelved.</p>
+    ${rows.map((o) => `<div class="offrow"><span class="offname"><b>${esc(o.name)}</b> <span class="small">· ${esc(why(o))}</span></span>
+      <span class="amt">${money(o.tvl)}</span></div>`).join('')}
+    <p class="small" style="margin-top:6px">${R.counts.trading} trading set the price scale, ${R.counts.aside} sit on shelves — none priced as pre-token.</p></section>`;
 }
 
 function watchSpot() {
@@ -327,7 +339,7 @@ function render() {
       <div class="col">${mosaic()}${chainSpread()}</div>
       <div class="col">${boardCard(11, 'Every pre-token protocol, priced')}</div>
       <div class="col">${watchSpot()}${wageCalc()}</div>
-      ${census()}<div class="split">${scatter()}${histogram()}</div>${audit()}</main>` + footer;
+      ${census(false, true)}<div class="split">${scatter()}${offBoardCard()}</div>${audit()}</main>` + footer;
   }
   wire();
 }
