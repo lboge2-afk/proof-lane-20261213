@@ -210,10 +210,11 @@ function boardCard(limit, title, posMode = false) {
   const chip = (v, label) => `<button class="chip ${state.verdict === v ? 'on' : ''}" data-verdict="${v}">${label}</button>`;
   const body = rows.slice(0, limit).map((r, i) => {
     const e = econ(r);
-    return `<tr class="click" data-open="${r.slug}">
+    const sel = detailSlug === r.slug;
+    return `<tr class="click${sel ? ' sel' : ''}" data-open="${r.slug}"${sel ? ' aria-selected="true"' : ''}>
       <td class="l">${posMode ? `<b>${i + 1}</b><br><span class="sub2">#${r.rank}</span>` : `<b>${r.rank}</b>`}</td>
       <td class="l"><span class="name">${esc(r.name)}${r.watchlist ? ' <span class="star">★</span>' : ''}</span>
-        <span class="sub2">#${r.rankLo}–#${r.rankHi} · ${esc(r.category.replace('Onchain Capital Allocator', 'Onchain Alloc.').replace('Collateral Markets', 'Collateral'))} · ${esc(r.chains[0])}</span></td>
+        <span class="sub2">#${r.rankLo}–#${r.rankHi} · ${esc(r.category.replace('Onchain Capital Allocator', 'Onchain Alloc.').replace('Collateral Markets', 'Collateral'))} · ${esc(r.chains[0])}</span>${sel ? `<span class="cursor" aria-hidden="true"><i class="ripple"></i><svg viewBox="0 0 24 24" width="19" height="19"><path d="M5 3l14 7-6.2 1.8L9.5 18z" fill="#fff" stroke="#1c2a20" stroke-width="1.7" stroke-linejoin="round"/></svg><span class="clicktag">row #${r.rank} opened</span></span>` : ''}</td>
       <td>${money(r.tvl)}</td>
       <td class="${(r.change7d ?? 0) < 0 ? 'neg' : 'pos'}">${r.change7d == null ? '—' : (r.change7d > 0 ? '+' : '') + r.change7d.toFixed(1) + '%'}</td>
       <td>${r.age == null ? 'n/d' : r.age.toFixed(1) + 'y'}</td>
