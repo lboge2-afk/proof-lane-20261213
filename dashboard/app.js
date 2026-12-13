@@ -1,7 +1,7 @@
 // Token Radar dashboard — field-map edition. Every figure comes from
 // window.RADAR, written by main.ts from the same board as board.json.
 // Cover idea: map the pre-token field (category mosaic, chain spread,
-// size-vs-value scatter, odds histogram) around the ranked board.
+// size-vs-value scatter, printed diagnostics) around the ranked board.
 const R = window.RADAR;
 const $ = (s) => document.querySelector(s);
 const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
@@ -98,11 +98,11 @@ function census(expanded = false, cover = false) {
       <div class="kv"><span>Odds at 50%+</span><b>${R.rows.filter((r) => r.odds >= 0.5).length} of 198</b></div>
       <div class="kv"><span>Median odds</span><b>${pct(median(R.rows.map((r) => r.odds)))}</b></div>` : ''}
     </div>
-    <p class="small" style="margin-top:5px">${cover ? 'Every one of the 758 lands in exactly one bucket; the biggest names outside the ranking are listed beside the scatter.' : `Trading tokens measure, never rank. Biggest kept off: ${R.offBoard.slice(0, expanded ? 3 : 2).map((o) => `${esc(o.name)} ${money(o.tvl)}`).join(' · ')}.`}</p></section>`;
+    <p class="small" style="margin-top:5px">${cover ? 'Every one of the 758 lands in exactly one bucket; the biggest names outside the ranking are listed beside the scatter.' : `Trading tokens measure, never rank. Biggest kept off: ${R.offBoard.slice(0, expanded ? 3 : 2).map((o) => `${esc(o.name)} ${money(o.tvl)}`).join(' · ')}.`}</p>${cover ? `<div class="diag"><p><b>Comps</b> ${R.diag.funnel.trading} trading → ${R.diag.funnel.priced} priced → ${R.diag.funnel.clean} clean cap/TVL [0.05, 2] (${R.diag.funnel.tooLow} low, ${R.diag.funnel.tooHigh} high, ${R.diag.funnel.noCap} no cap); cap ${money(R.diag.funnel.cap)} P80, med cap/TVL ×${R.diag.funnel.medRatio.toFixed(2)}.</p></div>` : ''}</section>`;
 }
 
 function scatter(highlight) {
-  const W = 540, H = 206, L = 44, B = 24, T = 8, Rr = 8;
+  const W = 540, H = highlight ? 206 : 166, L = 44, B = 24, T = 8, Rr = 8;
   const x = (v) => L + (Math.log10(v) - 6.6) / (9.5 - 6.6) * (W - L - Rr);
   const y = (v) => H - B - (Math.log10(v) - 5.2) / (7.6 - 5.2) * (H - B - T);
   const col = { FARM: '#177245', THIN: '#d97706', PASS: '#b6beb4' };
@@ -123,24 +123,8 @@ function scatter(highlight) {
     <div class="legend"><span><i class="dot" style="background:#177245"></i>FARM ${R.farmEcon.verdictCounts.FARM}</span>
       <span><i class="dot" style="background:#d97706"></i>THIN ${R.farmEcon.verdictCounts.THIN}</span>
       <span><i class="dot" style="background:#b6beb4"></i>PASS ${R.farmEcon.verdictCounts.PASS}</span>
-      <span>amber ring = house watchlist · axes log scale, TVL → implied value</span></div></section>`;
-}
-
-function histogram() {
-  const bins = Array.from({ length: 10 }, (_, i) =>
-    R.rows.filter((r) => Math.min(9, Math.floor(r.odds * 10)) === i).length);
-  const max = Math.max(...bins), W = 300, H = 158, B = 20;
-  const bw = (W - 16) / 10;
-  const bars = bins.map((n, i) => {
-    const h = n / max * (H - B - 16);
-    return `<rect x="${8 + i * bw + 1.5}" y="${H - B - h}" width="${bw - 3}" height="${h}" rx="2.5"
-      fill="${i >= 5 ? '#177245' : '#a9bfa9'}"/><text x="${8 + i * bw + bw / 2}" y="${H - B - h - 4}" text-anchor="middle">${n || ''}</text>
-      <text x="${8 + i * bw + bw / 2}" y="${H - 6}" text-anchor="middle">${i * 10}</text>`;
-  }).join('');
-  const med = median(R.rows.map((r) => r.odds));
-  return `<section class="card"><h2>Launch odds, spread out <span class="note">% bins</span></h2>
-    <svg viewBox="0 0 ${W} ${H}" width="100%" role="img">${bars}</svg>
-    <p class="small">Median ranked protocol sits at ${pct(med)} odds; ${R.rows.filter((r) => r.odds >= 0.5).length} of 198 are priced likelier to launch than not. Odds are a fitted claim, checked held-out below.</p></section>`;
+      <span>amber ring = house watchlist · axes log scale, TVL → implied value</span></div>
+    ${highlight ? '' : `<div class="diag"><p><b>Refit</b> printed 2dp coefficients: drift med ${(R.refitCheck.medianDrift * 100).toFixed(2)}%, p90 ${(R.refitCheck.p90Drift * 100).toFixed(2)}%, max ${(R.refitCheck.maxDrift * 100).toFixed(2)}%, ${R.refitCheck.within2}/${R.refitCheck.n} rows ≤±2%, ${R.refitCheck.within5}/${R.refitCheck.n} ≤±5%. <b>Rank bands</b> from ${R.diag.boot.reps} bootstrap refits of both models: median width ${R.diag.boot.medianWidth} places, p90 ${R.diag.boot.p90Width}, top-25 rows ${R.diag.boot.top25Width}.</p></div>`}</section>`;
 }
 
 function offBoardCard() {
@@ -155,13 +139,19 @@ function offBoardCard() {
     <p class="small" style="margin-top:6px">${R.counts.trading} trading set the price scale, ${R.counts.aside} sit on shelves — none priced as pre-token.</p></section>`;
 }
 
-function watchSpot() {
-  const top = R.rows.filter((r) => r.watchlist).slice(0, 5);
-  return `<section class="card"><h2>Watchlist spotlight <span class="note">${R.counts.watchCovered}/${R.counts.watchlist} covered</span></h2>
-    ${top.map((r) => `<div class="spot" data-open="${r.slug}"><span class="rk">#${r.rank}</span>
-      <span><b>${esc(r.name)}</b> <span class="star">★</span><br><span class="small">${esc(r.category)} · ${esc(r.chains[0])} · odds ${pct(r.odds)}</span></span>
-      <span class="amt">${money(r.implied)}</span></div>`).join('')}
-    <p class="small" style="margin-top:6px">A floor, not a ceiling: ${R.counts.offListRanked} ranked rows sit outside the list.</p></section>`;
+function diagCard() {
+  const d = R.diag, v = R.validation;
+  const g = (a) => a.map((x) => `${esc(x.label)} ×${x.miss.toFixed(2)} (n=${x.n})`).join(' · ');
+  return `<section class="card audit"><h2>Where the miss lives <span class="note">held out, printed</span></h2>
+    <div class="diag" style="border-top:0;margin-top:0;padding-top:0">
+    <p><b>Five folds:</b> ${d.folds.map((f) => '×' + f.miss.toFixed(2)).join(' · ')} — fold 2 is the hard one, no fold is hidden.</p>
+    <p><b>Walk-forward:</b> train ${d.wf.train} oldest comps → test ${d.wf.test} listed from ${d.wf.from}, miss ×${d.wf.miss.toFixed(2)} (test halves ×${d.wf.firstHalf.toFixed(2)} / ×${d.wf.secondHalf.toFixed(2)}).</p>
+    <p><b>By size:</b> ${g(d.bySize)}.</p>
+    <p><b>By age:</b> ${g(d.byAge)}.</p>
+    <p><b>By category:</b> ${g(d.byCat)} — Dexs is the weak shelf, printed not hidden.</p>
+    <p><b>Watchlist:</b> ${R.counts.watchCovered}/${R.counts.watchlist} covered, ${R.counts.watchTop20} of the top 20, median rank #${R.counts.medianWatchRank}; highest are ${R.rows.filter((r) => r.watchlist).slice(0, 3).map((r) => '#' + r.rank + ' ' + esc(r.name)).join(', ')}.</p>
+    <p><b>Odds vs guessing:</b> Brier ${v.odds.brier.toFixed(3)} vs ${d.odds.baseBrier.toFixed(3)} at the ${pct(d.odds.baseRate)} base rate; log-loss ${d.odds.logLoss.toFixed(3)} vs ${d.odds.baseLogLoss.toFixed(3)}; worst gap ${(d.odds.maxDecileGap * 100).toFixed(1)} pts.</p>
+    </div></section>`;
 }
 
 function wageCalc(r = demo) {
@@ -179,17 +169,23 @@ function wageCalc(r = demo) {
 }
 
 function audit(expanded = false) {
-  const v = R.validation;
+  const v = R.validation, d = R.diag;
   const names = { curve: 'Size curve', age: 'Years tracked', growth: '7-day TVL growth', chains: 'Chain count', category: 'Category effect' };
   const rows = R.termTests.map((t) => {
     const hurt = Math.max(0, (t.valueMiss / v.value.medianMiss - 1) + (t.oddsBrier / v.odds.brier - 1) * 4);
     return { label: names[t.term] || t.term, hurt, kept: t.kept,
-      note: `miss ×${t.valueMiss.toFixed(2)}` };
+      note: `w/o ×${t.valueMiss.toFixed(2)}/${t.oddsBrier.toFixed(3)}` };
   });
   rows.push({ label: 'Decoys (3)', hurt: 0, kept: false,
-    note: 'digit sum · vowels · chain name' });
+    note: 'miss ' + R.placebos.map((p) => '×' + p.valueMiss.toFixed(2)).join('/') });
   const max = Math.max(...rows.map((r) => r.hurt), 0.01);
-  return `<section class="card"><h2>Does the model earn its keep?</h2>
+  const g = (a) => a.map((x) => `${esc(x.label)} ×${x.miss.toFixed(2)} (n=${x.n})`).join(' · ');
+  const diag = expanded ? `
+    <p><b>Miss:</b> folds ${d.folds.map((f) => '×' + f.miss.toFixed(2)).join(' ')}; by size ${g(d.bySize)}.</p>
+    <p><b>Odds:</b> Brier ${v.odds.brier.toFixed(3)} vs ${d.odds.baseBrier.toFixed(3)}, log-loss ${d.odds.logLoss.toFixed(3)} vs ${d.odds.baseLogLoss.toFixed(3)}. <b>Refit</b> drift median ${(R.refitCheck.medianDrift * 100).toFixed(2)}%, ${R.refitCheck.within2}/${R.refitCheck.n} within ±2%.</p>` : `
+    <p><b>Bands</b> P25–P75 held ${pct(R.bandHonesty.measured)} (said ${pct(R.bandHonesty.stated)}), P10–P90 ${pct(R.bandHonesty.measured90)} (said ${pct(R.bandHonesty.stated90)}); cover by size ${d.bySize.map((x) => pct(x.cover)).join('/')}. Rows show miss/Brier without each term. <b>Size alone</b> (no terms) misses ×${R.termsInOrder[0].valueMiss.toFixed(2)}, Brier ${R.termsInOrder[0].brier.toFixed(3)}, AUC ${R.termsInOrder[0].auc.toFixed(3)} — the full fit earns its terms.</p>
+`;
+  return `<section class="card audit"><h2>Does the model earn its keep?</h2>
     <div class="metrics">
       <div><b>×${v.value.wfMiss.toFixed(2)}</b><span>walk-forward miss</span></div>
       <div><b>×${v.value.medianMiss.toFixed(2)}</b><span>held-out miss</span></div>
@@ -199,7 +195,7 @@ function audit(expanded = false) {
     ${rows.map((r) => `<div class="audit-row"><span>${esc(r.label)} <span class="small">${r.note}</span></span>
       <span class="impact"><i class="${r.kept ? '' : 'out'}" style="width:${Math.max(3, r.hurt / max * 100)}%"></i></span>
       <span class="tag ${r.kept ? 'kept' : 'out'}">${r.kept ? 'KEPT' : 'OUT'}</span></div>`).join('')}
-    <p class="small" style="margin-top:${expanded ? 6 : 7}px">${expanded ? `Odds spread: median ${pct(median(R.rows.map((r) => r.odds)))}, ${R.rows.filter((r) => r.odds >= 0.5).length} of 198 at 50%+. ` : ''}Bar = held-out damage when removed. Bands held ${pct(R.bandHonesty.measured)} (promised ${pct(R.bandHonesty.stated)}); printed coefficients refit ${R.refitCheck.within2}/${R.refitCheck.n} rows within ±2%.</p></section>`;
+    <div class="diag">${diag}</div></section>`;
 }
 
 /* ---------- board ---------- */
@@ -361,18 +357,6 @@ function sensCard(r) {
     <p class="small" style="margin-top:4px;border-top:1px solid var(--line);padding-top:4px">Share needed for $25/h: ${stakes.map((s) => `$${s / 1000}k ${Math.round((25 * r.farm.hours + r.farm.gas + s * 0.04 * (10 / 52)) / (r.implied * (s / (r.tvl + s))) * 100)}%`).join(' · ')}.</p></section>`;
 }
 
-function coefCard() {
-  const short = (l) => l.replace('size log10 TVL-7.5', 'size').replace('size curve squared', 'curve²')
-    .replace('chains capped /4', 'chains/4').replace('size spline ', 'spline')
-    .replace('category launch rate', 'cat rate').replace('category rate x size', 'cat×size')
-    .replace('undated flag', 'undated').replace('age capped 6y', 'age≤6y').replace('7d growth /50', '7d/50');
-  const vc = R.valueCoef[0].rows.map(([l, w]) => `${short(l)} ${w >= 0 ? '+' : ''}${w.toFixed(2)}`).join(' · ');
-  const oc = R.oddsCoef.map(([l, w]) => `${short(l)} ${w >= 0 ? '+' : ''}${w.toFixed(2)}`).join(' · ');
-  return `<section class="card"><h2>Coefficients, printed <span class="note">refit them</span></h2>
-    <p class="small"><b style="color:var(--ink)">Value:</b> ${esc(vc)}.</p>
-    <p class="small" style="margin-top:4px"><b style="color:var(--ink)">Odds logit:</b> ${esc(oc)}.</p></section>`;
-}
-
 function catRatesCard(r) {
   const top = R.catRates.slice(0, 5);
   const max = top[0][1];
@@ -389,7 +373,7 @@ function calibration() {
     ${dec.map((d) => `<div class="bar-row" style="grid-template-columns:54px 1fr 86px;white-space:nowrap">
       <span>${pct(d.stated)} said</span><span class="bar"><i style="width:${Math.round(d.realised * 100)}%"></i></span>
       <b class="num">${pct(d.realised)} · n=${d.n}</b></div>`).join('')}
-    <p class="small" style="margin-top:5px">Bar = share already trading, held out. Mean gap ${(R.bandHonesty.oddsMae * 100).toFixed(1)} pts.</p></section>`;
+    <p class="small" style="margin-top:5px">Mean gap ${(R.bandHonesty.oddsMae * 100).toFixed(1)} pts, worst ${(R.diag.odds.maxDecileGap * 100).toFixed(1)} pts. Brier ${R.validation.odds.brier.toFixed(3)} vs ${R.diag.odds.baseBrier.toFixed(3)} vs base rate; log-loss ${R.diag.odds.logLoss.toFixed(3)} vs ${R.diag.odds.baseLogLoss.toFixed(3)}.</p></section>`;
 }
 
 function payByVerdict(extra = '') {
@@ -435,7 +419,7 @@ function render() {
     page.innerHTML = header('Ranked board') + `<main class="grid cover">
       <div class="col">${mosaic()}${chainSpread()}</div>
       <div class="col">${boardCard(11, 'Every pre-token protocol, priced')}</div>
-      <div class="col">${watchSpot()}${wageCalc()}</div>
+      <div class="col">${diagCard()}${wageCalc()}</div>
       ${census(false, true)}<div class="split">${scatter()}${offBoardCard()}</div>${audit()}</main>` + footer;
   }
   wire();
