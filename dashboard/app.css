@@ -185,3 +185,23 @@ footer{padding-top:3px}
 .offname{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0}
 .offname .small{display:inline}
 .offrow{padding:3.9px 0}
+/* detail (2-detail) only: deepened protocol file */
+.detail{grid-template-columns:434px 1fr 312px}
+.detail .doss .term{font-size:11px;line-height:1.5;color:var(--mut);padding:1.5px 0}
+.detail .doss .term b{color:var(--ink)}
+.detail .doss .lede{margin-bottom:7px}
+.detail .doss td{padding:2.7px 4px}
+.detail .steps li{padding:2.4px 0}
+.detail .split{grid-template-columns:1.5fr 1fr}
+.detail .bar-row{padding:1.15px 0}
+.detail .calc .out div{padding:4px 2px}
+.detail .calc input[type=range]{height:13px}
+.detail .calc label{margin-top:3px}
+.detail td{padding:2.2px 4px}
+.detail .steps{font-size:11px}
+.detail .card{padding:8px 11px}
+.detail .steps li{padding:1.6px 0}
+.detail .board td{padding:1.9px 3px}
+.detail{gap:7px}
+.detail .col{gap:7px}
+.detail .split{gap:7px}
