@@ -204,6 +204,7 @@ function audit(expanded = false) {
 
 /* ---------- board ---------- */
 function boardCard(limit, title, posMode = false) {
+  const compact = !!detailSlug; // detail card is narrower: farm columns live in the dossier
   const rows = filtered();
   const cats = [...new Set(R.rows.map((r) => r.category))].sort();
   const chains = [...new Set(R.rows.flatMap((r) => r.chains))].sort();
@@ -214,14 +215,14 @@ function boardCard(limit, title, posMode = false) {
     return `<tr class="click${sel ? ' sel' : ''}" data-open="${r.slug}"${sel ? ' aria-selected="true"' : ''}>
       <td class="l">${posMode ? `<b>${i + 1}</b><br><span class="sub2">#${r.rank}</span>` : `<b>${r.rank}</b>`}</td>
       <td class="l"><span class="name">${esc(r.name)}${r.watchlist ? ' <span class="star">★</span>' : ''}</span>
-        <span class="sub2">#${r.rankLo}–#${r.rankHi} · ${esc(r.category.replace('Onchain Capital Allocator', 'Onchain Alloc.').replace('Collateral Markets', 'Collateral'))} · ${esc(r.chains[0])}</span>${sel ? `<span class="cursor" aria-hidden="true"><i class="ripple"></i><svg viewBox="0 0 24 24" width="19" height="19"><path d="M5 3l14 7-6.2 1.8L9.5 18z" fill="#fff" stroke="#1c2a20" stroke-width="1.7" stroke-linejoin="round"/></svg><span class="clicktag">row #${r.rank} opened</span></span>` : ''}</td>
+        <span class="sub2">#${r.rankLo}–#${r.rankHi} · ${esc(r.category.replace('Onchain Capital Allocator', 'Onchain Alloc.').replace('Collateral Markets', 'Collateral'))} · ${esc(r.chains[0])}</span></td>
       <td>${money(r.tvl)}</td>
       <td class="${(r.change7d ?? 0) < 0 ? 'neg' : 'pos'}">${r.change7d == null ? '—' : (r.change7d > 0 ? '+' : '') + r.change7d.toFixed(1) + '%'}</td>
       <td>${r.age == null ? 'n/d' : r.age.toFixed(1) + 'y'}</td>
       <td><span class="oddsbar"><i style="width:${Math.round(r.odds * 100)}%"></i></span>${pct(r.odds)}</td>
       <td><b>${money(r.implied)}</b><br><span class="sub2">${money(r.lo)}–${money(r.hi)}</span></td>
-      <td>$${Math.round(e.expected)}</td><td>$${Math.round(r.farm.gas)}</td>
-      <td>$${Math.round(e.carry)}</td><td>${r.farm.hours.toFixed(1)}h</td>
+      ${compact ? '' : `<td>$${Math.round(e.expected)}</td><td>$${Math.round(r.farm.gas)}</td>
+      <td>$${Math.round(e.carry)}</td><td>${r.farm.hours.toFixed(1)}h</td>`}
       <td><span class="badge b-${e.verdict}">${e.verdict}</span></td>
       <td class="${e.perHour < 0 ? 'neg' : ''}"><b>$${Math.round(e.perHour)}/h</b></td></tr>`;
   }).join('');
@@ -236,10 +237,13 @@ function boardCard(limit, title, posMode = false) {
         .map(([v, l]) => `<option value="${v}" ${state.sort === v ? 'selected' : ''}>${l}</option>`).join('')}</select>
       <button class="chip" id="csvBtn">CSV ↓</button><button class="chip" id="jsonBtn">JSON ↓</button>
     </div>
-    <table class="board"><colgroup><col style="width:${posMode ? 36 : 22}px"><col style="width:${posMode ? 166 : 180}px"><col style="width:58px"><col style="width:46px"><col style="width:38px"><col style="width:68px"><col style="width:96px"><col style="width:46px"><col style="width:32px"><col style="width:40px"><col style="width:38px"><col style="width:54px"><col style="width:52px"></colgroup><thead><tr><th class="l">${posMode ? 'Pos·#' : '#'}</th><th class="l">Protocol</th><th>TVL</th><th>7D</th><th>Age</th>
-      <th>Odds</th><th>Implied</th><th>Target</th><th>Gas</th><th>Carry</th><th>Hrs</th><th>Call</th><th>$/h</th></tr></thead>
-      <tbody>${body || '<tr><td class="l" colspan="13">No rows match those filters.</td></tr>'}</tbody></table>
-    <p class="small" style="margin-top:5px">${posMode ? `Pos = order shown here; # under it = board rank. Implied = launch value × odds, range P25–P75 under it. Worst net/h: ${[...R.rows].sort((a, b) => econ(a, 6000, 0.35).perHour - econ(b, 6000, 0.35).perHour).slice(0, 3).map((r) => `#${r.rank} ${esc(r.name)} $${Math.round(econ(r, 6000, 0.35).perHour)}/h`).join(' · ')}.` : 'Implied = launch value × odds, range P25–P75 under it. Target/carry/net follow the wage panel stake and share.'}</p></section>`;
+    <table class="board"><colgroup>${(compact ? [22, 196, 60, 48, 38, 68, 96, 56, 52]
+      : [posMode ? 36 : 22, posMode ? 166 : 180, 58, 46, 38, 68, 96, 46, 32, 40, 38, 54, 52])
+      .map((w) => `<col style="width:${w}px">`).join('')}</colgroup><thead><tr><th class="l">${posMode ? 'Pos·#' : '#'}</th><th class="l">Protocol</th><th>TVL</th><th>7D</th><th>Age</th>
+      <th>Odds</th><th>Implied</th>${compact ? '' : '<th>Target</th><th>Gas</th><th>Carry</th><th>Hrs</th>'}<th>Call</th><th>$/h</th></tr></thead>
+      <tbody>${body || `<tr><td class="l" colspan="${compact ? 9 : 13}">No rows match those filters.</td></tr>`}</tbody></table>
+    <p class="small" style="margin-top:5px">${posMode ? `Pos = order shown here; # under it = board rank. Implied = launch value × odds, range P25–P75 under it. Worst net/h: ${[...R.rows].sort((a, b) => econ(a, 6000, 0.35).perHour - econ(b, 6000, 0.35).perHour).slice(0, 3).map((r) => `#${r.rank} ${esc(r.name)} $${Math.round(econ(r, 6000, 0.35).perHour)}/h`).join(' · ')}.` : compact ? 'Implied = launch value × odds, range P25–P75 under it. Target, gas and carry for the opened row are itemised in its file, left.'
+      : 'Implied = launch value × odds, range P25–P75 under it. Target/carry/net follow the wage panel stake and share.'}</p></section>`;
 }
 
 /* ---------- dossier ---------- */
