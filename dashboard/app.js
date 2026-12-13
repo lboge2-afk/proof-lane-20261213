@@ -49,7 +49,7 @@ function spine() {
   const off = R.offBoard.slice(0,5).map((o) => `<li><b>${esc(o.name)}</b> ${money(o.tvl)} — ${esc(o.why)}</li>`).join('');
   return `<aside class="spine">
     ${big(c.ranked, 'RANKED PRE-TOKEN', 'v', 'priced on the board, implied = value × odds')}
-    ${big(c.trading, 'ALREADY TRADING', 'u', 'the measuring stick — comps, never ranked rows')}
+    ${big(c.trading, 'ALREADY TRADING', 'u', 'the measuring stick — comps only, kept off the board')}
     ${big(c.aside, 'SHELVED, REASON PRINTED', 'g', 'kept off the board on purpose')}
     <div class="spine-sum">${c.ranked}+${c.trading}+${c.aside}=${c.total} · watchlist ★ ${c.watchCovered}/${c.watchlist}
       (${c.watchTop20}/20 of the top 20, median ★ #${c.medianWatchRank}) · ${c.offListRanked} off-list ranked</div>
